@@ -854,6 +854,8 @@ namespace config {
 
     "auto",  // Default gamepad profile.
     {},  // Windows requests a backend choice; macOS defaults to Virtual HID Broker.
+    false,  // ojd_gamepads: macOS gamepads use libvirtualhid unless enabled.
+    false,  // ojd_rumble: rumble from OpenJoystickDriver pads stays off unless enabled.
     true,  // back as touchpad click enabled for PlayStation-style gamepads
     true,  // client gamepads with motion events use PlayStation-style emulation
     true,  // client gamepads with touchpads use PlayStation-style emulation
@@ -1909,6 +1911,11 @@ namespace config {
                                                                         GAMEPAD_DRIVER_NONE,
                                                                       });
     string_restricted_f(vars, "gamepad"s, input.gamepad, get_supported_gamepad_options());
+
+    // OpenJoystickDriver gamepad backend. It's off unless enabled, so an
+    // unconfigured install behaves exactly as before.
+    bool_f(vars, "ojd_gamepads", input.ojd_gamepads);
+    bool_f(vars, "ojd_rumble", input.ojd_rumble);
 #ifdef _WIN32
     if (input.gamepad_driver == GAMEPAD_DRIVER_VIGEMBUS && input.gamepad != "auto"sv && input.gamepad != "x360"sv && input.gamepad != "ds4"sv) {
       BOOST_LOG(warning) << "Gamepad type '"sv << input.gamepad << "' is not supported by ViGEmBus; using automatic selection"sv;
