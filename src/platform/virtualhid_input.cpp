@@ -26,6 +26,10 @@
 #include "src/logging.h"
 #include "virtualhid_input.h"
 
+#if defined(__APPLE__)
+  #include "macos/ojd_gamepad.h"
+#endif
+
 using namespace std::literals;
 
 namespace platf::virtualhid {
@@ -1222,19 +1226,41 @@ namespace platf {
   }
 
 #ifndef _WIN32
+  // OpenJoystickDriver serves macOS gamepads when `ojd_gamepads` is on; otherwise, or if its
+  // gamepad doesn't start, they go to libvirtualhid.
   int alloc_gamepad(input_t &input, const gamepad_id_t &id, const gamepad_arrival_t &metadata, feedback_queue_t feedback_queue) {
+  #if defined(__APPLE__)
+    if (ojd::alloc_gamepad(id, feedback_queue) == 0) {
+      return 0;
+    }
+  #endif
     return virtualhid::alloc_gamepad(virtualhid::get_input_context(input), id, metadata, std::move(feedback_queue));
   }
 
   int rebind_gamepad(input_t &input, const gamepad_id_t &id, feedback_queue_t feedback_queue) {
+  #if defined(__APPLE__)
+    if (ojd::rebind_gamepad(id, feedback_queue)) {
+      return 0;
+    }
+  #endif
     return virtualhid::rebind_gamepad(virtualhid::get_input_context(input), id, std::move(feedback_queue));
   }
 
   void free_gamepad(input_t &input, int nr) {
+  #if defined(__APPLE__)
+    if (ojd::free_gamepad(nr)) {
+      return;
+    }
+  #endif
     virtualhid::free_gamepad(virtualhid::get_input_context(input), nr);
   }
 
   void gamepad_update(input_t &input, int nr, const gamepad_state_t &gamepad_state) {
+  #if defined(__APPLE__)
+    if (ojd::gamepad_update(nr, gamepad_state)) {
+      return;
+    }
+  #endif
     virtualhid::gamepad_update(virtualhid::get_input_context(input), nr, gamepad_state);
   }
 

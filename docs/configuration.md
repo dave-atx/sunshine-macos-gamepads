@@ -425,6 +425,60 @@ consent prompt for directory ACLs, so the Web UI shows setup steps for correctin
     </tr>
 </table>
 
+### ojd_gamepads
+
+<table>
+    <tr>
+        <td>Description</td>
+        <td colspan="2">
+            Publish virtual gamepads through
+            [OpenJoystickDriver](https://github.com/OpenJoystickDriver/OpenJoystickDriver) instead of libvirtualhid's
+            licensed broker. Sunshine runs `ojd virtual feed` once per gamepad, so OpenJoystickDriver must be installed
+            (it provides `/usr/local/bin/ojd`); no token or socket setup is needed. If its gamepad doesn't start,
+            Sunshine falls back to libvirtualhid.
+            @note{Applies to macOS only.}
+        </td>
+    </tr>
+    <tr>
+        <td>Default</td>
+        <td colspan="2">@code{}
+            disabled
+            @endcode</td>
+    </tr>
+    <tr>
+        <td>Example</td>
+        <td colspan="2">@code{}
+            ojd_gamepads = enabled
+            @endcode</td>
+    </tr>
+</table>
+
+### ojd_rumble
+
+<table>
+    <tr>
+        <td>Description</td>
+        <td colspan="2">
+            Forward rumble from OpenJoystickDriver virtual gamepads to the Moonlight client. Each pad's
+            rumble goes only to the client that owns it. When a game's rumble carries a duration, the
+            motors are stopped once it runs out, as a physical controller would.
+            @note{Applies only when `ojd_gamepads` is enabled on macOS.}
+        </td>
+    </tr>
+    <tr>
+        <td>Default</td>
+        <td colspan="2">@code{}
+            disabled
+            @endcode</td>
+    </tr>
+    <tr>
+        <td>Example</td>
+        <td colspan="2">@code{}
+            ojd_rumble = enabled
+            @endcode</td>
+    </tr>
+</table>
+
 ### ds4_back_as_touchpad_click
 
 <table>

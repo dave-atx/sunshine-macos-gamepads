@@ -35,6 +35,10 @@ extern "C" {
 #include "logging.h"
 #include "platform/common.h"
 #include "platform/virtualhid_input.h"
+
+#if defined(__APPLE__)
+  #include "platform/macos/ojd_gamepad.h"
+#endif
 #include "thread_pool.h"
 #include "utility.h"
 
@@ -2480,6 +2484,12 @@ namespace input {
    * @brief Probe connected gamepads and update input capability state.
    */
   bool probe_gamepads() {
+#if defined(__APPLE__)
+    // OpenJoystickDriver gamepads aren't in libvirtualhid's list.
+    if (platf::ojd::available()) {
+      return false;
+    }
+#endif
     const auto &gamepads = platf::supported_gamepads(std::addressof(platf_input));
     return std::ranges::none_of(gamepads, [](const auto &gamepad) {
       return gamepad.is_enabled && gamepad.name != "auto";
