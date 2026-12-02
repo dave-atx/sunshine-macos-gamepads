@@ -136,6 +136,23 @@ watch(
       <div class="form-text">{{ $t(platform === 'macos' ? 'config.gamepad_driver_macos_desc' : 'config.gamepad_driver_desc') }}</div>
     </div>
 
+    <!-- OpenJoystickDriver gamepads (macOS) -->
+    <template v-if="platform === 'macos' && config.controller === 'enabled' && config.gamepad_driver !== 'none'">
+      <Checkbox class="mb-3"
+                id="ojd_gamepads"
+                locale-prefix="config"
+                v-model="config.ojd_gamepads"
+                default="false"
+      ></Checkbox>
+      <Checkbox v-if="config.ojd_gamepads === 'enabled'"
+                class="mb-3"
+                id="ojd_rumble"
+                locale-prefix="config"
+                v-model="config.ojd_rumble"
+                default="false"
+      ></Checkbox>
+    </template>
+
     <!-- Emulated Gamepad Type -->
     <div class="mb-3" v-if="config.controller === 'enabled' && config.gamepad_driver !== 'none'">
       <label for="gamepad" class="form-label">{{ $t('config.gamepad') }}</label>
