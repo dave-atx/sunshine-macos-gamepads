@@ -1,550 +1,235 @@
-<div align="center">
-  <img
-    src="sunshine.svg"
-    alt="Sunshine icon"
-    width="256"
-/>
-  <h1 align="center">Sunshine</h1>
-  <h4 align="center">Self-hosted game stream host for Moonlight.</h4>
-</div>
+# Sunshine with virtual gamepads on macOS
 
-<div align="center">
-  <!-- Keep whitespace outside the badge links to avoid an underlined gap. -->
-  <!-- Use raw HTML aliases to keep Doxygen's emitted comment delimiters balanced. -->
-  <!--! @htmlonly_start -->
-  <a href="https://www.star-history.com/sunshinestream/sunshine"><picture><source
-    media="(prefers-color-scheme: dark)"
-    srcset="https://api.star-history.com/badge?repo=sunshinestream/sunshine&type=rank&theme=dark"
-  /><source
-    media="(prefers-color-scheme: light)"
-    srcset="https://api.star-history.com/badge?repo=sunshinestream/sunshine&type=rank"
-  /><img
-    alt="Star History Rank"
-    src="https://api.star-history.com/badge?repo=sunshinestream/sunshine&type=rank"
-  /></picture></a>
-  <a href="https://www.star-history.com/sunshinestream/sunshine"><picture><source
-    media="(prefers-color-scheme: dark)"
-    srcset="https://api.star-history.com/badge?repo=sunshinestream/sunshine&type=trending&theme=dark"
-  /><source
-    media="(prefers-color-scheme: light)"
-    srcset="https://api.star-history.com/badge?repo=sunshinestream/sunshine&type=trending"
-  /><img
-    alt="GitHub Trending Repository of the Day"
-    src="https://api.star-history.com/badge?repo=sunshinestream/sunshine&type=trending"
-  /></picture></a><br><br>
-  <!--! @htmlonly_end -->
-  <a href="https://github.com/SunshineStream/Sunshine"><img src="https://img.shields.io/github/stars/SunshineStream/Sunshine.svg?logo=github&style=for-the-badge" alt="GitHub stars"></a>
-  <a href="https://github.com/SunshineStream/Sunshine/releases/latest"><img src="https://img.shields.io/github/downloads/SunshineStream/Sunshine/total.svg?style=for-the-badge&logo=github" alt="GitHub Releases"></a>
-  <a href="https://hub.docker.com/r/lizardbyte/sunshine"><img src="https://img.shields.io/docker/pulls/lizardbyte/sunshine.svg?style=for-the-badge&logo=docker" alt="Docker"></a>
-  <a href="https://github.com/orgs/LizardByte/packages/container/package/sunshine"><img src="https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fipitio.github.io%2Fbackage%2FLizardByte%2Fsunshine%2Fsunshine.json&query=%24.downloads&label=ghcr%20pulls&style=for-the-badge&logo=github" alt="GHCR"></a>
-  <a href="https://flathub.org/apps/dev.lizardbyte.app.Sunshine"><img src="https://img.shields.io/flathub/downloads/dev.lizardbyte.app.Sunshine.svg?style=for-the-badge&logo=flathub" alt="Flathub installs"></a>
-  <a href="https://flathub.org/apps/dev.lizardbyte.app.Sunshine"><img src="https://img.shields.io/flathub/v/dev.lizardbyte.app.Sunshine.svg?style=for-the-badge&logo=flathub" alt="Flathub Version"></a>
-  <a href="https://github.com/microsoft/winget-pkgs/tree/master/manifests/l/LizardByte/Sunshine"><img src="https://img.shields.io/winget/v/LizardByte.Sunshine.svg?style=for-the-badge&logo=data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAHuSURBVFhH7ZfNTtRQGIYZiMDwN/IrCAqIhMSNKxcmymVwG+5dcDVsWHgDrtxwCYQVl+BChzDEwSnPY+eQ0sxoOz1mQuBNnpyvTdvz9jun5/SrjfxnJUkyQbMEz2ELduF1l0YUA3QyTrMAa2AnPtyOXsELeAYNyKtV2EC3k3lYgTOwg09ghy/BTp7CKBRV844BOpmmMV2+ySb4BmInG7AKY7AHH+EYqqhZo9PPBG/BVDlOizAD/XQFmnoPXzxRQX8M/CCYS48L6RIc4ygGHK9WGg9HZSZMUNRPVwNJGg5Hg2Qgqh4N3FsDsb6EmgYm07iwwvUxstdxJTwgmILf4CfZ6bb5OHANX8GN5x20IVxnG8ge94pt2xpwU3GnCwayF4Q2G2vgFLzHndFzQdk4q77nNfCdwL28qNyMtmEf3A1/QV5FjDiPWo5jrwf8TWZChTlgJvL4F9QL50/A43qVidTvLcuoM2wDQ1+IkgefgUpLcYwMVBqCKNJA2b0gKNocOIITOIef8C/F/CdMbh/GklynsSawKLHS8d9/B1x2LUqsfFyy3TMsWj5A1cLkotDbYO4JjWWZlZEGv8EbOIR1CAVN2eG8W5oNKgxaeC6DmTJjZs7ixUxpznLPLT+v4sXpoMLcLI3mzFSonDXIEI/M3QCIO4YuimBJ/gAAAABJRU5ErkJggg==" alt="Winget Version"></a>
-  <a href="https://github.com/SunshineStream/Sunshine/actions/workflows/ci.yml?query=branch%3Amaster"><img src="https://img.shields.io/github/actions/workflow/status/SunshineStream/Sunshine/ci.yml.svg?branch=master&label=CI%20build&logo=github&style=for-the-badge" alt="GitHub Workflow Status (CI)"></a>
-  <a href="https://codecov.io/gh/SunshineStream/Sunshine"><img src="https://img.shields.io/endpoint.svg?url=https%3A%2F%2Fapp.lizardbyte.dev%2Fdashboard%2Fshields%2Fcodecov%2FSunshine.json&style=for-the-badge&logo=codecov" alt="Codecov"></a>
-  <a href="https://sonarcloud.io/project/overview?id=SunshineStream_Sunshine"><img src="https://img.shields.io/sonar/quality_gate/SunshineStream_Sunshine.svg?server=https%3A%2F%2Fsonarcloud.io&style=for-the-badge&logo=sonarqubecloud&label=sonarcloud" alt="SonarCloud"></a>
-</div>
+A fork of [Sunshine](https://github.com/SunshineStream/Sunshine), the self-hosted game stream host for Moonlight,
+that makes controllers work when the host is a Mac. A controller connected to a Moonlight client (an Apple TV, iPad,
+iPhone, another computer, etc) shows up to the game as a real HID gamepad, rumble included. SIP stays on and no
+paid license is involved.
 
-## ℹ️ About
-
-Sunshine is a self-hosted game stream host for Moonlight.
-Offering low-latency, cloud gaming server capabilities with support for AMD, Intel, and Nvidia GPUs for hardware
-encoding. Software encoding is also available. You can connect to Sunshine from any Moonlight client on a variety of
-devices. A web UI is provided to allow configuration, and client pairing, from your favorite web browser. Pair from
-the local server or any mobile device.
-
-Visit the [Sunshine website](https://sunshine.lizardbyte.dev/) for downloads and an overview.
-
-LizardByte has the full documentation hosted on [Read the Docs](https://docs.lizardbyte.dev/projects/sunshine)
-
-* [Stable Docs](https://docs.lizardbyte.dev/projects/sunshine/latest/)
-* [Beta Docs](https://docs.lizardbyte.dev/projects/sunshine/master/)
-
-## 🎮 Feature Compatibility
-
-<table>
-    <caption id="gamepad_emulation">Gamepad Emulation</caption>
-    <tr>
-        <th>Feature</th>
-        <th>FreeBSD</th>
-        <th>Linux</th>
-        <th>macOS</th>
-        <th>Windows</th>
-    </tr>
-    <tr>
-        <td colspan="5" align="center">
-        What type of gamepads can be emulated on the host.<br>
-        Clients may support other gamepads.
-        </td>
-    </tr>
-    <tr>
-        <td>Generic</td>
-        <td>🟡<sup>1</sup></td>
-        <td>✅</td>
-        <td>✅<sup>2</sup></td>
-        <td>✅<sup>3</sup></td>
-    </tr>
-    <tr>
-        <td>DualShock / DS4 (PlayStation 4)</td>
-        <td>🟡<sup>1</sup></td>
-        <td>✅</td>
-        <td>✅<sup>2</sup></td>
-        <td>✅<sup>3</sup></td>
-    </tr>
-    <tr>
-        <td>DualSense / DS5 (PlayStation 5)</td>
-        <td>🟡<sup>1</sup></td>
-        <td>✅</td>
-        <td>✅<sup>2</sup></td>
-        <td>✅<sup>3</sup></td>
-    </tr>
-    <tr>
-        <td>Nintendo Switch Pro</td>
-        <td>🟡<sup>1</sup></td>
-        <td>✅</td>
-        <td>✅<sup>2</sup></td>
-        <td>✅<sup>3</sup></td>
-    </tr>
-    <tr>
-        <td>Xbox 360</td>
-        <td>🟡<sup>1</sup></td>
-        <td>✅</td>
-        <td>✅<sup>2</sup></td>
-        <td>✅<sup>3</sup></td>
-    </tr>
-    <tr>
-        <td>Xbox One</td>
-        <td>🟡<sup>1</sup></td>
-        <td>✅</td>
-        <td>✅<sup>2</sup></td>
-        <td>✅<sup>3</sup></td>
-    </tr>
-    <tr>
-        <td>Xbox Series</td>
-        <td>🟡<sup>1</sup></td>
-        <td>✅</td>
-        <td>✅<sup>2</sup></td>
-        <td>✅<sup>3</sup></td>
-    </tr>
-</table>
+This builds on [srikanthamsa/sunshine-macos-gamepads](https://github.com/srikanthamsa/sunshine-macos-gamepads),
+where srikanthamsa did the original work: working out that OpenJoystickDriver's endpoint could stand in for an
+entitlement Sunshine can't hold, writing the first bridge to it, giving the app its own bundle identifier and stable
+signing, and checking that disabling SIP isn't a way around any of it. Thanks to them for all of it. This fork
+replaces their bridge with OJD's own `ojd virtual feed` command, adds rumble, and carries a few ScreenCaptureKit
+changes described below.
 
 > [!NOTE]
-> <sup>1</sup> Missing motion, touchpad input, battery state, RGB LEDs, adaptive triggers, and raw HID output reports.
-> <sup>2</sup> Requires the separately installed and licensed Virtual HID Broker.
-> <sup>3</sup> All profiles are available through the separately installed and licensed Virtual HID Broker. Xbox 360 and DualShock 4 can also use ViGEmBus.
+> Pre-release, and there are no binary releases yet; build it from source. It's in daily use on one Mac (macOS 27.2,
+> Apple silicon) with OpenJoystickDriver 0.6.1, streaming to an Apple TV and an iPad with a Bluetooth Xbox
+> controller. Use OJD 0.6.1 or later: 0.6.0 doesn't launch
+> ([OpenJoystickDriver#94](https://github.com/OpenJoystickDriver/OpenJoystickDriver/issues/94)), and the 0.6.0
+> pre-releases open a new service connection for every frame `ojd virtual feed` sends, which adds about 11 ms of input
+> latency ([OpenJoystickDriver#81](https://github.com/OpenJoystickDriver/OpenJoystickDriver/issues/81)).
 
-<table>
-    <caption id="encoding_api">Encoding API</caption>
-    <tr>
-        <th>Encoding API</th>
-        <th>GPU Vendor</th>
-        <th>FreeBSD</th>
-        <th>Linux</th>
-        <th>macOS</th>
-        <th>Windows</th>
-    </tr>
-    <tr>
-        <td>AMF</td>
-        <td>AMD</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>✅</td>
-    </tr>
-    <tr>
-        <td>Media Foundation</td>
-        <td>Qualcomm</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>✅</td>
-    </tr>
-    <tr>
-        <td>NVENC</td>
-        <td>NVIDIA</td>
-        <td>➖</td>
-        <td>✅</td>
-        <td>➖</td>
-        <td>✅</td>
-    </tr>
-    <tr>
-        <td>QuickSync</td>
-        <td>Intel</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>✅</td>
-    </tr>
-    <tr>
-        <td rowspan="3">VAAPI</td>
-        <td>AMD</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>➖</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td>Intel</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>➖</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td>NVIDIA</td>
-        <td>➖</td>
-        <td>✅</td>
-        <td>➖</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td rowspan="2">Video Toolbox</td>
-        <td>Apple</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>✅</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td>Intel</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>✅</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td rowspan="3">Vulkan Video</td>
-        <td>AMD</td>
-        <td>🟡</td>
-        <td>✅</td>
-        <td>➖</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td>Intel</td>
-        <td>🟡</td>
-        <td>🟡</td>
-        <td>➖</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td>NVIDIA</td>
-        <td>➖</td>
-        <td>🟡</td>
-        <td>➖</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td>Software</td>
-        <td>Any</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-    </tr>
-</table>
+## Why a fork is needed
 
-<table>
-    <caption id="screen_capture">Screen Capture</caption>
-    <tr>
-        <th>Capture Method</th>
-        <th>FreeBSD</th>
-        <th>Linux</th>
-        <th>macOS</th>
-        <th>Windows</th>
-    </tr>
-    <tr>
-        <td>DXGI Desktop Duplication</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>✅</td>
-    </tr>
-    <tr>
-        <td>KMS/DRM</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>➖</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td>NvFBC (X11 only)</td>
-        <td>➖</td>
-        <td>✅</td>
-        <td>➖</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td>ScreenCaptureKit</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>✅</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td>Wayland (wlroots)</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>➖</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td>Windows.Graphics.Capture</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>🟡</td>
-    </tr>
-    <tr>
-        <td>&nbsp;&nbsp;↳ Portable</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>✅</td>
-    </tr>
-    <tr>
-        <td>&nbsp;&nbsp;↳ Service</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>➖</td>
-        <td>❌</td>
-    </tr>
-    <tr>
-        <td>X11</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>➖</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td>XDG Desktop Portal</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>➖</td>
-        <td>➖</td>
-    </tr>
-    <tr>
-        <td>KWin Screencast</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>➖</td>
-        <td>➖</td>
-    </tr>
-</table>
+To create a virtual HID device, a macOS app needs the `com.apple.developer.hid.virtual.device` entitlement, which
+Apple grants to a team only after it applies and is approved. Upstream Sunshine has two ways to emulate a gamepad on
+macOS: the paid [Virtual HID Broker](https://github.com/LizardByte/libvirtualhid), which holds that entitlement, or
+nothing. If you'd rather pay for the broker, use stock Sunshine; it's the simpler route.
 
-<table>
-    <caption id="capture_encoding_compat">Capture → Encoding Compatibility (Linux/FreeBSD)</caption>
-    <tr>
-        <th>Capture Method</th>
-        <th>VAAPI</th>
-        <th>Vulkan Video</th>
-        <th>NVENC (CUDA)</th>
-        <th>Software</th>
-    </tr>
-    <tr>
-        <td>KMS/DRM</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-    </tr>
-    <tr>
-        <td>NvFBC</td>
-        <td>❌</td>
-        <td>❌</td>
-        <td>✅</td>
-        <td>❌</td>
-    </tr>
-    <tr>
-        <td>Wayland (wlroots)</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-    </tr>
-    <tr>
-        <td>X11</td>
-        <td>✅</td>
-        <td>❌</td>
-        <td>✅</td>
-        <td>✅</td>
-    </tr>
-    <tr>
-        <td>XDG Desktop Portal</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-    </tr>
-    <tr>
-        <td>KWin Screencast</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-    </tr>
-</table>
+[OpenJoystickDriver](https://github.com/OpenJoystickDriver/OpenJoystickDriver) (OJD) is a separately signed, notarized
+app that also holds the entitlement. Its `ojd virtual feed` command publishes a virtual gamepad and drives it from
+JSON lines on stdin. This fork runs that command, so Sunshine never creates a HID device itself.
 
-**Legend:** ✅ Supported | 🟡 Partial Support | ❌ Not Yet Supported | ➖ Not Applicable
+```
+Moonlight client + controller
+        │  controller packets
+        ▼
+Sunshine ── one `ojd virtual feed` per pad ──▶ OpenJoystickDriver ──▶ virtual HID gamepad ──▶ the game
+        ◀──────────────── rumble ────────────────┘
+```
 
-## 🖥️ System Requirements
+Each Sunshine gamepad runs its own `ojd virtual feed --as sdl-compatible` and writes a frame line to its stdin for
+each state change. The game's rumble comes back on its stdout and goes only to the client that owns the pad. OJD
+handles its own protocol, versioning and access control, so there's no token to set up, and a version bump in OJD
+doesn't need a Sunshine update. If the process exits mid-stream (OJD restarted, for example), Sunshine starts it
+again with the last state. If a pad doesn't start, Sunshine falls back to its usual libvirtualhid path. The code is in
+[`src/platform/macos/ojd_gamepad.cpp`](src/platform/macos/ojd_gamepad.cpp); from the write to the pad's HID value it
+adds about 1.5 ms (median, OJD 0.6.1).
 
-> [!WARNING]
-> These tables are a work in progress. Do not purchase hardware based on this information.
+## Setup
 
-<table>
-    <caption id="minimum_requirements">Minimum Requirements</caption>
-    <tr>
-        <th>Component</th>
-        <th>Requirement</th>
-    </tr>
-    <tr>
-        <td rowspan="3">GPU</td>
-        <td>AMD: VCE 1.0 or higher, see: <a href="https://github.com/obsproject/obs-amd-encoder/wiki/Hardware-Support">obs-amd hardware support</a></td>
-    </tr>
-    <tr>
-        <td>
-            Intel:<br>
-            &nbsp;&nbsp;FreeBSD/Linux: VAAPI-compatible, see: <a href="https://www.intel.com/content/www/us/en/developer/articles/technical/linuxmedia-vaapi.html">VAAPI hardware support</a><br>
-            &nbsp;&nbsp;Windows: Skylake or newer with QuickSync encoding support
-        </td>
-    </tr>
-    <tr>
-        <td>Nvidia: NVENC enabled cards, see: <a href="https://developer.nvidia.com/video-encode-and-decode-gpu-support-matrix-new">nvenc support matrix</a></td>
-    </tr>
-    <tr>
-        <td rowspan="2">CPU</td>
-        <td>AMD: Ryzen 3 or higher</td>
-    </tr>
-    <tr>
-        <td>Intel: Core i3 or higher</td>
-    </tr>
-    <tr>
-        <td>RAM</td>
-        <td>4GB or more</td>
-    </tr>
-    <tr>
-        <td rowspan="6">OS</td>
-        <td>FreeBSD: 15.1+</td>
-    </tr>
-    <tr>
-        <td>Linux/Debian: 13+ (trixie)</td>
-    </tr>
-    <tr>
-        <td>Linux/Fedora: 43+</td>
-    </tr>
-    <tr>
-        <td>Linux/Ubuntu: 22.04+ (jammy)</td>
-    </tr>
-    <tr>
-        <td>macOS: 15.0+</td>
-    </tr>
-    <tr>
-        <td>Windows: 11+</td>
-    </tr>
-    <tr>
-        <td rowspan="2">Network</td>
-        <td>Host: 5GHz, 802.11ac</td>
-    </tr>
-    <tr>
-        <td>Client: 5GHz, 802.11ac</td>
-    </tr>
-</table>
+Requires macOS 14.2 or later and a Moonlight client.
 
-<table>
-    <caption id="4k_suggestions">4k Suggestions</caption>
-    <tr>
-        <th>Component</th>
-        <th>Requirement</th>
-    </tr>
-    <tr>
-        <td rowspan="3">GPU</td>
-        <td>AMD: Video Coding Engine 3.1 or higher</td>
-    </tr>
-    <tr>
-        <td>
-            Intel:<br>
-            &nbsp;&nbsp;FreeBSD/Linux: HD Graphics 510 or higher<br>
-            &nbsp;&nbsp;Windows: Skylake or newer with QuickSync encoding support
-        </td>
-    </tr>
-    <tr>
-        <td>
-            Nvidia:<br>
-            &nbsp;&nbsp;FreeBSD/Linux: GeForce RTX 2000 series or higher<br>
-            &nbsp;&nbsp;Windows: Geforce GTX 1080 or higher
-        </td>
-    </tr>
-    <tr>
-        <td rowspan="2">CPU</td>
-        <td>AMD: Ryzen 5 or higher</td>
-    </tr>
-    <tr>
-        <td>Intel: Core i5 or higher</td>
-    </tr>
-    <tr>
-        <td rowspan="2">Network</td>
-        <td>Host: CAT5e ethernet or better</td>
-    </tr>
-    <tr>
-        <td>Client: CAT5e ethernet or better</td>
-    </tr>
-</table>
+### 1. Install OpenJoystickDriver
 
-<table>
-    <caption id="hdr_suggestions">HDR Suggestions</caption>
-    <tr>
-        <th>Component</th>
-        <th>Requirement</th>
-    </tr>
-    <tr>
-        <td rowspan="3">GPU</td>
-        <td>AMD: Video Coding Engine 3.4 or higher</td>
-    </tr>
-    <tr>
-        <td>Intel: HD Graphics 730 or higher</td>
-    </tr>
-    <tr>
-        <td>Nvidia: Pascal-based GPU (GTX 10-series) or higher</td>
-    </tr>
-    <tr>
-        <td rowspan="2">CPU</td>
-        <td>AMD: Ryzen 5 or higher</td>
-    </tr>
-    <tr>
-        <td>Intel: Core i5 or higher</td>
-    </tr>
-    <tr>
-        <td rowspan="2">Network</td>
-        <td>Host: CAT5e ethernet or better</td>
-    </tr>
-    <tr>
-        <td>Client: CAT5e ethernet or better</td>
-    </tr>
-</table>
+Download the DMG from OJD's [releases](https://github.com/OpenJoystickDriver/OpenJoystickDriver/releases), drag
+**OpenJoystickDriver.app** into Applications and open it. It asks for Input Monitoring and Accessibility (Device
+Control and Data Access on macOS 27), and for its driver extension to be allowed in System Settings > General > Login
+Items & Extensions > Driver Extensions.
 
-## ❓ Support
+OJD can install an `ojd` command at `/usr/local/bin/ojd`. If it isn't there:
 
-Our support methods are listed in our [LizardByte Docs](https://docs.lizardbyte.dev/latest/about/support.html).
+```sh
+ln -sf /Applications/OpenJoystickDriver.app/Contents/MacOS/OpenJoystickDriver /usr/local/bin/ojd
+```
 
-## 💲 Sponsors and Supporters
+Then check that everything passes:
 
-<p align="center">
-  <img src='https://cdn.jsdelivr.net/gh/LizardByte/contributors@dist/sponsors.svg' alt="Sponsors"/>
-</p>
+```sh
+ojd diagnose
+```
 
-## 👥 Contributors
+### 2. Configure Sunshine
 
-Thank you to all the contributors who have helped make Sunshine better!
+In the web UI (`https://localhost:47990`), go to **Configuration > Input > OpenJoystickDriver gamepads**, or add the
+settings to `~/.config/sunshine/sunshine.conf`:
 
-### GitHub
+```ini
+controller = enabled
+ojd_gamepads = enabled
+ojd_rumble = enabled
+```
 
-<p align="center">
-  <img src='https://cdn.jsdelivr.net/gh/LizardByte/contributors@dist/github.Sunshine.svg' alt="GitHub contributors"/>
-</p>
+`ojd_gamepads` turns the OJD backend on; Sunshine runs `/usr/local/bin/ojd`, or the binary inside
+`/Applications/OpenJoystickDriver.app` if the command isn't installed.
+`ojd_rumble` sends the game's rumble back to the Moonlight client. With `ojd_gamepads` off, gamepads behave as they do
+upstream. Restart Sunshine after changing these.
 
-### CrowdIn
+### 3. Grant Sunshine's permissions
 
-<p align="center">
-  <img src='https://cdn.jsdelivr.net/gh/LizardByte/contributors@dist/crowdin.606145.svg' alt="CrowdIn contributors"/>
-</p>
+macOS keys each grant to the app's bundle identifier (`org.marquard.sunshine-gamepads`) and its signature, so a build
+with a different identifier or signing certificate needs every grant again. In System Settings > Privacy & Security:
+
+| Permission | What it's for | When macOS asks |
+|---|---|---|
+| Screen & System Audio Recording | Video, and system audio when no `audio_sink` is set | When Sunshine starts; restart Sunshine after granting |
+| Device Control and Data Access (Accessibility before macOS 27) | Moonlight's mouse and keyboard | When Sunshine starts; if Sunshine isn't listed, add it with + |
+| Local Network | Finding clients and connecting to them (macOS 15 and later) | First stream |
+| Microphone | Capturing audio from an `audio_sink` device | First stream, and only with `audio_sink` set |
+| Automation (per app) | App commands that script other apps with `osascript`, e.g. System Events | The first time each command runs |
+
+Gamepads need no grant for Sunshine itself; OJD's own permissions cover them. Do the first stream sitting at the Mac,
+because the prompts appear on its screen.
+
+### 4. Pair and play
+
+Pair the Moonlight client, start an app, and pick up the controller. Sunshine's log should show:
+
+```
+Info: Gamepad 0 uses OpenJoystickDriver with rumble
+```
+
+and `ojd status` lists the published pad while the stream runs.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| Log shows `OpenJoystickDriver gamepad didn't start`, then the gamepad falls back to libvirtualhid | Check the `OpenJoystickDriver:` lines just above it. If `ojd diagnose` warns about `transport-extension-registration`, OJD's driver extension isn't registered (`ojd diagnose` warns about `transport-extension-registration`). This happened after OJD was replaced with another build. Run `ojd transport-extension activate`, allow it under Login Items & Extensions > Driver Extensions, then restart the stream. |
+| Controller does nothing, log shows `create libvirtualhid gamepad: macOS broker directory is missing` | That line is the fallback. The cause is the `OpenJoystickDriver` error just above it. |
+| Screen Recording shows as allowed, but the log says `No screen capture permission!` | The build is ad-hoc signed, so its signature changes with every rebuild and the grant no longer matches. Sign it (see [Signing](#signing)), or run `tccutil reset ScreenCapture` after each rebuild and grant it again. |
+| Mouse and keyboard from Moonlight do nothing | Device Control and Data Access (Accessibility) isn't granted to this build. |
+| Stream audio crackles; the log shows `Lost N ms of audio: ...` | Sunshine's capture stalled for longer than its buffers hold. Heavy swapping is the usual cause (check `sysctl vm.swapusage`): quit memory-heavy apps or restart the Mac. Notification banners can stall the system audio tap too, so turn on Do Not Disturb while streaming. |
+| Controller works but feels laggy | OJD is older than 0.6.1 (`ojd --version`). The 0.6.0 pre-releases add about 11 ms to each frame. Update OJD. |
+
+## Limits
+
+- **No motion, touchpad or battery.** OJD picks the virtual pad's profile (SDL-compatible), and Sunshine doesn't pass
+  the client controller's extra capabilities on to it.
+- **Tested with one pad and one client at a time.** Sunshine runs one `ojd virtual feed` per pad. srikanthamsa's earlier
+  bridge was tested with four pads; this client hasn't been, and neither have several Moonlight clients at once.
+- **OJD is still before 1.0.** The frame format of `ojd virtual feed` may still change.
+
+## Other changes in this fork
+
+- **`capture_apps`** (macOS): stream only the windows of the listed apps instead of the whole display, so the
+  desktop, Dock, notifications and the lock screen stay out of the stream. See
+  [docs/configuration.md](docs/configuration.md#capture_apps).
+- The purple screen-recording indicator is left out of the captured frames. The upstream version of this is
+  [SunshineStream/Sunshine#6160](https://github.com/SunshineStream/Sunshine/pull/6160).
+- The app's bundle identifier is `org.marquard.sunshine-gamepads`, so its privacy grants are separate from an
+  installed upstream Sunshine.
+- The version is `2026.11.0` instead of upstream's local `0.0.0`.
+
+Everything else follows upstream Sunshine, merged regularly.
+
+## Building from source
+
+Needs Xcode's command line tools, [Homebrew](https://brew.sh) and [uv](https://docs.astral.sh/uv/). The steps below
+match what CI runs ([`.github/workflows/fork-macos.yml`](.github/workflows/fork-macos.yml)).
+
+```sh
+brew install boost cmake node pkgconf icu4c@78 miniupnpc ninja openssl@4 opus
+
+git clone --recursive https://github.com/dave-atx/sunshine-macos-gamepads.git
+cd sunshine-macos-gamepads
+uv sync --locked --no-install-project
+
+icu="$(brew --prefix icu4c@78)"
+export CPPFLAGS="-I$icu/include" LDFLAGS="-L$icu/lib" LIBRARY_PATH="$icu/lib"
+cmake -S . -B build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DBUILD_DOCS=OFF \
+  -DBUILD_TESTS=OFF \
+  -DSUNSHINE_ENABLE_TRAY=OFF \
+  -DICU_ROOT="$icu" \
+  -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@4)" \
+  -DOpus_ROOT_DIR="$(brew --prefix opus)" \
+  -DSUNSHINE_MACOS_SIGN_IDENTITY="Apple Development: Your Name (TEAMID)"
+cmake --build build
+open build/Sunshine.app
+```
+
+The tray needs Qt, which this build doesn't use, so it's off. Set `-DBUILD_TESTS=ON` to build the test suite, then
+run `build/tests/test_sunshine --gtest_filter='-*AudioTest*'` (the audio tests wait on a microphone prompt). The
+OJD bridge's tests are in
+[`tests/unit/platform/macos/test_ojd_gamepad.cpp`](tests/unit/platform/macos/test_ojd_gamepad.cpp) and run against
+a shell stand-in for `ojd virtual feed`, so they don't need OJD installed.
+
+CI also builds against [a libdisplaydevice branch](https://github.com/dave-atx/libdisplaydevice) that keeps display
+ids stable on Apple silicon (LizardByte/libdisplaydevice#332), via
+`-DCPM_libdisplaydevice_SOURCE=/path/to/libdisplaydevice`. Without it, Sunshine uses upstream's libdisplaydevice.
+
+### Signing
+
+CMake leaves the app ad-hoc signed, and an ad-hoc signature is a hash of the exact binary. It changes on every
+rebuild, so macOS stops matching the privacy grants to the app: System Settings shows Screen Recording as allowed,
+and Sunshine still can't capture. `SUNSHINE_MACOS_SIGN_IDENTITY` re-signs the bundle with a real certificate after
+each build, which gives it a requirement based on the identifier and certificate, so grants survive rebuilds. A free
+Apple Development certificate is enough. Find yours with:
+
+```sh
+security find-identity -v -p codesigning
+```
+
+and check the result with:
+
+```sh
+codesign -d -r- build/Sunshine.app | tail -1
+# identifier "org.marquard.sunshine-gamepads" and ...  -> grants survive rebuilds
+# cdhash H"..."                                         -> grants break on the next build
+```
+
+The signed app isn't notarized, so copying it to another Mac isn't enough to run it there.
+
+## Why not disable SIP?
+
+From srikanthamsa's testing: signing your own binary with the restricted entitlement gets it killed by AMFI
+(`Killed: 9`) even with SIP disabled, because SIP and AMFI are separate. Getting past AMFI as well takes
+`amfi_get_out_of_my_way=1`, which on Apple silicon means dropping the boot policy to Permissive with `bputil`, a
+system-wide security downgrade. Re-signing OJD with your own certificate fails the same way, since the entitlement is
+tied to OJD's team. Going through OJD leaves `csrutil status` at `enabled`.
+
+## Credits
+
+- [srikanthamsa/sunshine-macos-gamepads](https://github.com/srikanthamsa/sunshine-macos-gamepads): the original
+  fork this one builds on.
+- [SunshineStream/Sunshine](https://github.com/SunshineStream/Sunshine): the host itself.
+- [OpenJoystickDriver/OpenJoystickDriver](https://github.com/OpenJoystickDriver/OpenJoystickDriver): the virtual
+  gamepad driver and its `ojd` command.
+- [moonlight-stream](https://github.com/moonlight-stream): the client and its protocol.
+
+Upstream's README is kept as [README.upstream.md](README.upstream.md), and the fork's changes are in
+[CHANGELOG.fork.md](CHANGELOG.fork.md).
+
+## License
+
+GPL-3.0-or-later, the same as Sunshine.
+
+OpenJoystickDriver has its own license,
+[PolyForm Noncommercial 1.0.0](https://github.com/OpenJoystickDriver/OpenJoystickDriver/blob/main/LICENSE). This fork
+runs its `ojd` command and doesn't include any of its code. Noncommercial use is covered; commercial use
+needs a license from OJD's author.
+
+This fork isn't affiliated with or endorsed by the Sunshine project.
