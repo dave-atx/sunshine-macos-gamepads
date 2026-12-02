@@ -5,7 +5,14 @@ cmake_minimum_required(VERSION 3.24)
 # libvirtualhid requires 3.24
 # todo - set this conditionally
 
-project(Sunshine VERSION 0.0.0
+# Fork version. Upstream leaves this at 0.0.0 and relies on CI to stamp a release
+# version, so a local build reports "0.0.0-dirty". This fork carries a real version
+# so the Web UI and logs identify which build produced a bug report.
+if(NOT DEFINED PROJECT_VERSION OR PROJECT_VERSION STREQUAL "0.0.0")
+    set(SUNSHINE_FORK_VERSION "2026.11.0")
+endif()
+
+project(Sunshine VERSION ${SUNSHINE_FORK_VERSION}
         DESCRIPTION "Self-hosted game stream host for Moonlight"
         HOMEPAGE_URL "https://sunshine.lizardbyte.dev")
 
@@ -32,6 +39,25 @@ endif()
 set(PROJECT_LICENSE "GPL-3.0-only")
 
 set(PROJECT_FQDN "dev.lizardbyte.app.Sunshine")
+
+# macOS bundle identifier.
+#
+# This fork must NOT share upstream's identifier. macOS keys privacy grants
+# (screen recording, input monitoring, accessibility) on the bundle identifier
+# plus the code signature. Ad-hoc signing gives a designated requirement of
+# `cdhash H"..."`, which changes on every rebuild. With upstream's identifier,
+# a grant made for an upstream install, or for a previous build of this fork,
+# never matches the binary that is actually running: System Settings shows the
+# toggle as on while CGPreflightScreenCaptureAccess keeps returning false, and
+# the only escape is `tccutil reset ScreenCapture` after every rebuild.
+#
+# A distinct identifier gives this fork its own TCC record, so it stops fighting
+# an installed upstream Sunshine and a rebuild no longer collides with its own
+# earlier grant. Only macOS is affected; Linux packaging keeps PROJECT_FQDN.
+if(APPLE)
+    set(SUNSHINE_MACOS_BUNDLE_ID "org.marquard.sunshine-gamepads" CACHE STRING
+        "Bundle identifier for the macOS app; must differ from upstream")
+endif()
 
 set(PROJECT_BRIEF_DESCRIPTION "GameStream host for Moonlight")  # must be <= 35 characters
 
