@@ -310,6 +310,8 @@ namespace config {
 
     std::string gamepad;  ///< Virtual controller profile selected by configuration.
     std::string gamepad_driver;  ///< Virtual gamepad backend policy on Windows and macOS.
+    bool ojd_gamepads;  ///< Publish macOS gamepads through OpenJoystickDriver's `ojd virtual feed`.
+    bool ojd_rumble;  ///< Forward rumble from OpenJoystickDriver pads to the Moonlight client.
     bool ds4_back_as_touchpad_click;  ///< Map Back/Select to touchpad click for PlayStation-style gamepads.
     bool motion_as_ds4;  ///< Prefer PlayStation-style emulation for client gamepads with motion controls.
     bool touchpad_as_ds4;  ///< Prefer PlayStation-style emulation for client gamepads with touchpad input.
