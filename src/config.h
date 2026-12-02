@@ -149,6 +149,7 @@ namespace config {
     std::string encoder;  ///< Encoder backend name selected by configuration.
     std::string adapter_name;  ///< Display adapter name selected in configuration.
     std::string output_name;  ///< Display output name selected in configuration.
+    std::vector<std::string> capture_apps;  ///< macOS: capture only windows of these applications (name or bundle id); empty = whole display.
 
     /**
      * @brief Display-device integration settings.
