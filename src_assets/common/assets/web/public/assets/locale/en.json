@@ -499,7 +499,11 @@
     "wan_encryption_mode_2": "Required for all clients",
     "wan_encryption_mode_desc": "This determines when encryption will be used when streaming over the Internet. Encryption can reduce streaming performance, particularly on less powerful hosts and clients.",
     "web_ui_base_path": "Web UI Base Path",
-    "web_ui_base_path_desc": "Path prefix under which a reverse proxy serves the Web UI, for example /sunshine/. The proxy must forward the prefix unchanged. Direct access without the prefix keeps working. Leave empty to serve the Web UI only from the root."
+    "web_ui_base_path_desc": "Path prefix under which a reverse proxy serves the Web UI, for example /sunshine/. The proxy must forward the prefix unchanged. Direct access without the prefix keeps working. Leave empty to serve the Web UI only from the root.",
+    "ojd_gamepads": "Use OpenJoystickDriver for gamepads",
+    "ojd_gamepads_desc": "Publish virtual gamepads through OpenJoystickDriver, a separately signed macOS app that holds Apple's restricted virtual HID entitlement, instead of the licensed Virtual HID Broker. Sunshine runs its `ojd virtual feed` command for each gamepad, so nothing else needs to be set up.",
+    "ojd_rumble": "Forward OpenJoystickDriver rumble",
+    "ojd_rumble_desc": "Send rumble from games to the Moonlight client that owns the gamepad."
   },
   "index": {
     "permissions_missing_title": "Sunshine needs permissions",
