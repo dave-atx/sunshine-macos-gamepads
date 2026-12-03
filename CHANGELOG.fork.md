@@ -3,7 +3,7 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
-## [2026.12.0] — unreleased
+## [2026.12.0] — 2026-12-03
 
 First release. Virtual gamepads on a macOS host through
 [OpenJoystickDriver](https://github.com/OpenJoystickDriver/OpenJoystickDriver) (OJD), building on
