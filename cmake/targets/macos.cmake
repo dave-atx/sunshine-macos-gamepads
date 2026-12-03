@@ -33,8 +33,8 @@ else()
     # returning false, and only `tccutil reset ScreenCapture` clears it.
     #
     # Signing with any real certificate produces an identifier-based requirement
-    # that survives rebuilds, so grants stick. This is still a local-development
-    # signature, not Developer ID: distributing the app still needs notarization.
+    # that survives rebuilds, so grants stick. This signature is for local builds;
+    # releases are re-signed and notarized by scripts/release-macos.sh.
     set(SUNSHINE_MACOS_SIGN_IDENTITY "" CACHE STRING
         "Optional codesign identity for local builds, e.g. 'Apple Development: Name (TEAMID)'. Empty leaves CMake's ad-hoc signature.")
     if(SUNSHINE_MACOS_SIGN_IDENTITY)
