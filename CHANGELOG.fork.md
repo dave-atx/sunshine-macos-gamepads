@@ -3,13 +3,14 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
-## [2026.11.0] — unreleased
+## [2026.12.0] — unreleased
 
 First release. Virtual gamepads on a macOS host through
 [OpenJoystickDriver](https://github.com/OpenJoystickDriver/OpenJoystickDriver) (OJD), building on
 [srikanthamsa/sunshine-macos-gamepads](https://github.com/srikanthamsa/sunshine-macos-gamepads), where
-srikanthamsa did the original work. Based on upstream Sunshine `master` as of 2026-11-28 (`738edb64`). Source only:
-there's no signed or notarized download yet, so build it as the README describes.
+srikanthamsa did the original work. Based on upstream Sunshine `master` as of 2026-12-02 (`10383ad0`). A signed and
+notarized DMG for Apple silicon is on the [releases page](https://github.com/dave-atx/sunshine-macos-gamepads/releases),
+or build it as the README describes.
 
 Tested on macOS 27.2 (Apple silicon) with OJD 0.6.1, streaming Mass Effect Legendary
 Edition to an Apple TV and an iPad with a Bluetooth Xbox controller.
