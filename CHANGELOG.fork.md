@@ -43,8 +43,10 @@ Edition to an Apple TV and an iPad with a Bluetooth Xbox controller.
   this build's privacy grants are separate from an installed upstream Sunshine. If you used an earlier build of
   this fork, grant Screen & System Audio Recording, Device Control and Data Access (Accessibility) and Local
   Network again.
-- **Version** is `2026.11.0` instead of upstream's local `0.0.0`.
+- **Version** is `2026.12.0` instead of upstream's local `0.0.0`.
 - The macOS privacy indicator (the purple recording dot) is left out of the captured frames.
+- **libdisplaydevice** is pinned to master's `8d1974d` instead of `v2026.1008.124543`, for
+  LizardByte/libdisplaydevice#332 (keep display device ids stable when macOS renumbers displays).
 
 ### Fixed
 

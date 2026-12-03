@@ -50,13 +50,15 @@ CPMDeclarePackage(glad
 )
 
 # libdisplaydevice
-# renovate: datasource=github-tags depName=LizardByte/libdisplaydevice
-set(LIBDISPLAYDEVICE_TAG v2026.1008.124543)
+# Fork: pinned past v2026.1008.124543 to master's 8d1974d for "fix(macOS): keep cg device ids stable across display
+# id changes" (LizardByte/libdisplaydevice#332). Go back to a tag once one includes it. A commit can't be fetched
+# shallow.
+set(LIBDISPLAYDEVICE_TAG 8d1974d691ccfbccb50b18ccfeeefa73ad667e9c)
 CPMDeclarePackage(libdisplaydevice
         NAME libdisplaydevice
         GIT_REPOSITORY https://github.com/LizardByte/libdisplaydevice.git
         GIT_TAG ${LIBDISPLAYDEVICE_TAG}
-        GIT_SHALLOW TRUE
+        GIT_SHALLOW FALSE
         GIT_CONFIG "submodule.active=:(exclude)third-party"
 )
 
