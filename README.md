@@ -51,6 +51,10 @@ adds about 1.5 ms (median, OJD 0.6.1).
 
 Requires macOS 14.2 or later and a Moonlight client.
 
+Download `Sunshine-gamepads-<version>-arm64.dmg` from the
+[releases](https://github.com/dave-atx/sunshine-macos-gamepads/releases) (Apple silicon, signed and notarized) and drag
+**Sunshine.app** into Applications, or build it as described in [Building from source](#building-from-source).
+
 ### 1. Install OpenJoystickDriver
 
 Download the DMG from OJD's [releases](https://github.com/OpenJoystickDriver/OpenJoystickDriver/releases), drag
@@ -95,9 +99,13 @@ with a different identifier or signing certificate needs every grant again. In S
 |---|---|---|
 | Screen & System Audio Recording | Video, and system audio when no `audio_sink` is set | When Sunshine starts; restart Sunshine after granting |
 | Device Control and Data Access (Accessibility before macOS 27) | Moonlight's mouse and keyboard | When Sunshine starts; if Sunshine isn't listed, add it with + |
-| Local Network | Finding clients and connecting to them (macOS 15 and later) | First stream |
+| Local Network | Finding clients and connecting to them (macOS 15 and later) | First stream, and again after each update or rebuild |
 | Microphone | Capturing audio from an `audio_sink` device | First stream, and only with `audio_sink` set |
 | Automation (per app) | App commands that script other apps with `osascript`, e.g. System Events | The first time each command runs |
+
+macOS tracks Local Network by the app's build, not its signature, so every new build asks again. Running a release from
+Applications keeps that to once per update. macOS also asks now and then to confirm Screen Recording, whatever the
+signature.
 
 Gamepads need no grant for Sunshine itself; OJD's own permissions cover them. Do the first stream sitting at the Mac,
 because the prompts appear on its screen.
@@ -201,7 +209,23 @@ codesign -d -r- build/Sunshine.app | tail -1
 # cdhash H"..."                                         -> grants break on the next build
 ```
 
-The signed app isn't notarized, so copying it to another Mac isn't enough to run it there.
+This signature is for local builds; to run the app on another Mac it needs a release build (below).
+
+### Releasing
+
+`scripts/release-macos.sh` turns a configured `build/` into a release, using upstream's packaging
+(`cmake/packaging/macos.cmake`): it bundles the Homebrew libraries into the app, signs everything with the hardened
+runtime and a Developer ID Application certificate, builds the DMG, notarizes and staples it.
+
+```sh
+xcrun notarytool store-credentials sunshine-gamepads --apple-id you@example.com --team-id TEAMID  # once
+scripts/release-macos.sh 2026.12.0                # build/cpack_artifacts/Sunshine-gamepads-2026.12.0-arm64.dmg
+scripts/release-macos.sh 2026.12.0 --publish      # GitHub release v2026.12.0-gamepads with that DMG
+```
+
+The version must match `SUNSHINE_FORK_VERSION` in `CMakeLists.txt`, and the release notes are its section in
+[CHANGELOG.fork.md](CHANGELOG.fork.md), which needs a date before `--publish`. `--no-notarize` stops after building
+and checking the signed DMG. The script refuses to rebuild while Sunshine runs from `build/`.
 
 ## Why not disable SIP?
 
