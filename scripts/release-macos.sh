@@ -69,8 +69,9 @@ grep -F "$IDENTITY" <<<"$identities" | grep "Developer ID Application" >/dev/nul
 [[ $NOTARIZE == 0 ]] || xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1 ||
   die "no notary credentials in keychain profile $NOTARY_PROFILE; run: xcrun notarytool store-credentials $NOTARY_PROFILE"
 
-# --- Build with the release version. BUILD_VERSION and BRANCH make cmake/prep/build_version.cmake use VERSION as is.
-BUILD_VERSION="$VERSION" BRANCH="$(git rev-parse --abbrev-ref HEAD)" cmake "$BUILD_DIR" \
+# --- Build with the release version. BUILD_VERSION and BRANCH make cmake/prep/build_version.cmake use VERSION as is;
+# COMMIT is the hash Sunshine logs next to it.
+BUILD_VERSION="$VERSION" BRANCH="$(git rev-parse --abbrev-ref HEAD)" COMMIT="$(git rev-parse --short HEAD)" cmake "$BUILD_DIR" \
   -DAPPLE_CODESIGN_IDENTITY="$IDENTITY" \
   -DSUNSHINE_PUBLISHER_NAME="dave-atx/sunshine-macos-gamepads" \
   -DSUNSHINE_PUBLISHER_WEBSITE="https://github.com/$REPO" \
