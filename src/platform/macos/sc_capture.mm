@@ -6,6 +6,7 @@
 
 // local includes
 #include "src/logging.h"
+#include "src/platform/macos/virtual_display.h"
 
 using namespace std::literals;
 
@@ -103,6 +104,37 @@ static SCContentFilter *makeContentFilter(SCDisplay *display, SCShareableContent
     *signature = [@"include:" stringByAppendingString:[pids componentsJoinedByString:@","]];
   }
   return [[[SCContentFilter alloc] initWithDisplay:display includingApplications:apps exceptingWindows:@[]] autorelease];
+}
+
+/**
+ * @brief Move windows of the matching applications that aren't wholly on a display onto it.
+ *
+ * Decides from ScreenCaptureKit's window frames, which come from WindowServer without asking the apps, and
+ * uses the Accessibility API only for an app with a window out of place: asking Wine apps for their windows
+ * every 2 s is expensive.
+ *
+ * @param displayID Display to keep the windows on.
+ * @param content Fresh shareable content.
+ * @param names Application names or bundle ids.
+ */
+static void keepApplicationWindowsOnDisplay(CGDirectDisplayID displayID, SCShareableContent *content, NSArray<NSString *> *names) {
+  const CGRect bounds = CGDisplayBounds(displayID);
+  if (CGRectIsEmpty(bounds) || names.count == 0) {
+    return;
+  }
+  NSMutableSet<NSNumber *> *pids = [NSMutableSet set];
+  for (SCWindow *window in content.windows) {
+    SCRunningApplication *app = window.owningApplication;
+    if (!app || !window.onScreen || window.frame.size.width <= 1 || window.frame.size.height <= 1 || !applicationMatches(app, names)) {
+      continue;
+    }
+    if (!CGRectContainsRect(bounds, window.frame) && !CGPointEqualToPoint(window.frame.origin, bounds.origin)) {
+      [pids addObject:@(app.processID)];
+    }
+  }
+  for (NSNumber *pid in pids) {
+    platf::virtual_display::move_windows_onto(pid.intValue, bounds);
+  }
 }
 
 static BOOL isUsableImageSampleBuffer(CMSampleBufferRef sampleBuffer) {
@@ -423,6 +455,9 @@ API_AVAILABLE(macos(14.0))
           }
         }];
       }
+    }
+    if (self.keepApplicationWindowsOnDisplay) {
+      keepApplicationWindowsOnDisplay(displayID, content, self.captureApplicationNames);
     }
     [content release];
     [current release];

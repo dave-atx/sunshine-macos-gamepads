@@ -36,6 +36,8 @@
 #endif
 
 #ifdef __APPLE__
+  #include "platform/macos/virtual_display.h"
+
   #include <display_device/macos/display_power.h>
   #include <display_device/macos/mac_api_layer.h>
   #include <display_device/macos/mac_display_device.h>
@@ -930,6 +932,12 @@ namespace display_device {
   }
 
   std::string map_output_name(const std::string &output_name) {
+#ifdef __APPLE__
+    if (const auto virtual_id {platf::virtual_display::active_display()}) {
+      return std::to_string(*virtual_id);
+    }
+#endif
+
     std::lock_guard lock {DD_DATA.mutex};
     if (!DD_DATA.sm_instance) {
       // Fallback to giving back the output name if the platform is not supported.
@@ -950,6 +958,14 @@ namespace display_device {
   }
 
   void configure_display(const config::video_t &video_config, const rtsp_stream::launch_session_t &session) {
+#ifdef __APPLE__
+    if (platf::virtual_display::active_display()) {
+      // It was made to the client's mode; there is nothing to verify or change.
+      BOOST_LOG(info) << "Streaming the virtual display; skipping display device configuration.";
+      return;
+    }
+#endif
+
     const auto result {parse_configuration(video_config, session)};
     if (const auto *parsed_config {std::get_if<SingleDisplayConfiguration>(&result)}; parsed_config) {
       configure_display(*parsed_config);
@@ -998,7 +1014,34 @@ namespace display_device {
                                   {.m_sleep_durations = {DEFAULT_RETRY_INTERVAL}});
   }
 
+  std::optional<std::string> prepare_virtual_display([[maybe_unused]] const config::video_t &video_config, [[maybe_unused]] const rtsp_stream::launch_session_t &session) {
+#ifdef __APPLE__
+    if (video_config.virtual_display) {
+      return platf::virtual_display::prepare(session.width, session.height, session.fps);
+    }
+    // Turned off since the last stream: don't leave one behind.
+    platf::virtual_display::release();
+#endif
+    return std::nullopt;
+  }
+
+  std::vector<std::pair<std::string, std::string>> virtual_display_environment() {
+    std::vector<std::pair<std::string, std::string>> environment;
+#ifdef __APPLE__
+    if (const auto virtual_id {platf::virtual_display::active_display()}) {
+      environment.emplace_back("SUNSHINE_VIRTUAL_DISPLAY_ID", std::to_string(*virtual_id));
+      if (const auto index {platf::virtual_display::display_index(*virtual_id)}) {
+        environment.emplace_back("SUNSHINE_VIRTUAL_DISPLAY_INDEX", std::to_string(*index));
+      }
+    }
+#endif
+    return environment;
+  }
+
   void revert_configuration() {
+#ifdef __APPLE__
+    platf::virtual_display::release();
+#endif
     std::lock_guard lock {DD_DATA.mutex};
     revert_configuration_unlocked(revert_option_e::try_indefinitely_with_delay);
   }
