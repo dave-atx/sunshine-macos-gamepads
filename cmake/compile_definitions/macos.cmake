@@ -65,6 +65,8 @@ set(PLATFORM_TARGET_FILES
         "${CMAKE_SOURCE_DIR}/src/platform/macos/ojd_gamepad.cpp"
         "${CMAKE_SOURCE_DIR}/src/platform/macos/ojd_gamepad.h"
         "${CMAKE_SOURCE_DIR}/src/platform/macos/sc_capture_loop.h"
+        "${CMAKE_SOURCE_DIR}/src/platform/macos/virtual_display.h"
+        "${CMAKE_SOURCE_DIR}/src/platform/macos/virtual_display.mm"
         "${CMAKE_SOURCE_DIR}/src/platform/macos/vt_encoder.h"
         "${CMAKE_SOURCE_DIR}/src/platform/macos/vt_encoder.mm"
         "${tpcircularbuffer_SOURCE_DIR}/TPCircularBuffer.c"
