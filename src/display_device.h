@@ -8,7 +8,10 @@
 #include <chrono>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 // lib includes
 #include <display_device/display_power_interface.h>
@@ -83,6 +86,29 @@ namespace display_device {
    * @examples_end
    */
   void configure_display(const config::video_t &video_config, const rtsp_stream::launch_session_t &session);
+
+  /**
+   * @brief Create the virtual display for a stream, if the configuration asks for one (macOS).
+   *
+   * Call before configure_display() and before probing encoders: while the virtual display is up, it is the
+   * display Sunshine captures (map_output_name() returns it), and display device configuration is skipped.
+   * revert_configuration() removes it.
+   *
+   * @param video_config User's video related configuration.
+   * @param session Session information; the display is created at its width, height and frame rate.
+   * @return An empty optional on success or when no virtual display is wanted, else a message for the client.
+   */
+  [[nodiscard]] std::optional<std::string> prepare_virtual_display(const config::video_t &video_config, const rtsp_stream::launch_session_t &session);
+
+  /**
+   * @brief Environment for app commands describing the virtual display, if one is up (macOS).
+   *
+   * SUNSHINE_VIRTUAL_DISPLAY_ID is its CoreGraphics display id, and SUNSHINE_VIRTUAL_DISPLAY_INDEX its index with
+   * the main display first and the other displays in CoreGraphics' order, which is how Wine numbers monitors.
+   *
+   * @return Variable names and values; empty without a virtual display.
+   */
+  [[nodiscard]] std::vector<std::pair<std::string, std::string>> virtual_display_environment();
 
   /**
    * @brief Configure the display device using the provided configuration.
