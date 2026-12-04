@@ -61,49 +61,65 @@ namespace platf::virtual_display {
   namespace {
     // A vendor id outside the range real panels use, and a fixed serial, so the display keeps the same
     // libdisplaydevice id (macos-cg-8362b26f6b4599bd) and macOS remembers its arrangement between streams.
-    constexpr unsigned int vendor_id = 0x5644;  // "VD"
-    constexpr unsigned int product_id = 0x0001;
-    constexpr unsigned int serial_number = 0x53554E31;  // "SUN1"
-    constexpr auto online_timeout = 5s;
-    constexpr auto offline_timeout = 10s;
-    constexpr auto poll_interval = 50ms;
-    constexpr auto mode_timeout = 2s;
-    // How long to let WindowServer settle after an unlock before removing a display.
-    constexpr auto after_unlock_delay = 3s;
+    constexpr unsigned int vendor_id = 0x5644;  ///< Display vendor id ("VD").
+    constexpr unsigned int product_id = 0x0001;  ///< Display product id.
+    constexpr unsigned int serial_number = 0x53554E31;  ///< Fixed display serial ("SUN1").
+    constexpr auto online_timeout = 5s;  ///< How long a new display may take to come online.
+    constexpr auto offline_timeout = 10s;  ///< How long a removed display may take to go offline.
+    constexpr auto poll_interval = 50ms;  ///< Interval between display state checks.
+    constexpr auto mode_timeout = 2s;  ///< How long to wait for a new display's modes to be listed.
+    constexpr auto after_unlock_delay = 3s;  ///< How long WindowServer settles after an unlock before a removal.
 
+    /**
+     * @brief The streaming display and its removal state. Guarded by state_mutex.
+     */
     struct state_t {
-      CGVirtualDisplay *display = nil;  // retained
-      CGDirectDisplayID display_id = kCGNullDirectDisplay;
-      int width = 0;
-      int height = 0;
-      int fps = 0;
-      IOPMAssertionID assertion = kIOPMNullAssertionID;
-      bool pending = false;  // removal waits for an unlock
-      dispatch_source_t pending_timer = nullptr;
-      std::uint64_t generation = 0;  // bumped whenever pending removal is resolved
+      CGVirtualDisplay *display = nil;  ///< The display object, retained; the display exists while it does.
+      CGDirectDisplayID display_id = kCGNullDirectDisplay;  ///< The display's CoreGraphics id.
+      int width = 0;  ///< Mode width in pixels.
+      int height = 0;  ///< Mode height in pixels.
+      int fps = 0;  ///< Mode refresh rate.
+      IOPMAssertionID assertion = kIOPMNullAssertionID;  ///< Display sleep assertion held while the display streams.
+      bool pending = false;  ///< Removal waits for an unlock.
+      dispatch_source_t pending_timer = nullptr;  ///< Checks for the unlock while a removal is pending.
+      std::uint64_t generation = 0;  ///< Bumped whenever a pending removal is resolved, so stale checks do nothing.
     };
 
-    std::mutex state_mutex;
-    state_t state;
+    std::mutex state_mutex;  ///< Guards state.
+    state_t state;  ///< The streaming display.
 
-    /// CGVirtualDisplay's own queue. It finishes a removal there, so nothing may block on this queue.
+    /**
+     * @brief CGVirtualDisplay's own queue. It finishes a removal there, so nothing may block on this queue.
+     * @return The queue.
+     */
     dispatch_queue_t display_queue() {
       static dispatch_queue_t q = dispatch_queue_create("sunshine.virtual-display.callbacks", DISPATCH_QUEUE_SERIAL);
       return q;
     }
 
-    /// Runs removals, which wait for the display to go offline. Never takes state_mutex, so prepare() can wait on it.
+    /**
+     * @brief Runs removals, which wait for the display to go offline. Never takes state_mutex, so prepare() can wait on it.
+     * @return The queue.
+     */
     dispatch_queue_t queue() {
       static dispatch_queue_t q = dispatch_queue_create("sunshine.virtual-display", DISPATCH_QUEUE_SERIAL);
       return q;
     }
 
-    /// Watches for the unlock that lets a pending removal run. Takes state_mutex.
+    /**
+     * @brief Watches for the unlock that lets a pending removal run. Takes state_mutex.
+     * @return The queue.
+     */
     dispatch_queue_t unlock_queue() {
       static dispatch_queue_t q = dispatch_queue_create("sunshine.virtual-display.unlock", DISPATCH_QUEUE_SERIAL);
       return q;
     }
 
+    /**
+     * @brief Whether a display is in the online list.
+     * @param display_id Display to look for.
+     * @return True if it is online.
+     */
     bool display_is_online(CGDirectDisplayID display_id) {
       CGDirectDisplayID ids[32];
       uint32_t count = 0;
@@ -113,6 +129,10 @@ namespace platf::virtual_display {
       return std::find(ids, ids + count, display_id) != ids + count;
     }
 
+    /**
+     * @brief Whether the console session is locked, or there is none (the login window).
+     * @return True if locked.
+     */
     bool session_is_locked() {
       CFDictionaryRef session = CGSessionCopyCurrentDictionary();
       if (!session) {
@@ -148,6 +168,10 @@ namespace platf::virtual_display {
       return std::nullopt;
     }
 
+    /**
+     * @brief Wait up to offline_timeout for a removed display to go offline.
+     * @param display_id Display that was removed.
+     */
     void wait_offline(CGDirectDisplayID display_id) {
       const auto deadline = std::chrono::steady_clock::now() + offline_timeout;
       while (display_is_online(display_id) && std::chrono::steady_clock::now() < deadline) {
@@ -158,6 +182,9 @@ namespace platf::virtual_display {
       }
     }
 
+    /**
+     * @brief Stop waiting for an unlock and resolve the pending removal. Call with state_mutex held.
+     */
     void cancel_pending_timer() {
       if (state.pending_timer) {
         dispatch_source_cancel(state.pending_timer);
@@ -203,6 +230,9 @@ namespace platf::virtual_display {
       }
     }
 
+    /**
+     * @brief Hold display sleep off while the display streams, if not already. Call with state_mutex held.
+     */
     void hold_display_awake() {
       if (state.assertion == kIOPMNullAssertionID) {
         // Display sleep is global, and usually locks the session.
@@ -210,6 +240,13 @@ namespace platf::virtual_display {
       }
     }
 
+    /**
+     * @brief Create the display at a mode and select that mode. Call with state_mutex held and no display up.
+     * @param width Width in pixels.
+     * @param height Height in pixels.
+     * @param fps Refresh rate.
+     * @return An empty optional on success, else what failed.
+     */
     std::optional<std::string> create(int width, int height, int fps) {
       @autoreleasepool {
         Class display_class = NSClassFromString(@"CGVirtualDisplay");
@@ -289,9 +326,7 @@ namespace platf::virtual_display {
           mode_count = modes ? CFArrayGetCount(modes) : 0;
           for (CFIndex i = 0; i < mode_count; i++) {
             auto candidate = (CGDisplayModeRef) CFArrayGetValueAtIndex(modes, i);
-            if (CGDisplayModeGetPixelWidth(candidate) == (size_t) width && CGDisplayModeGetPixelHeight(candidate) == (size_t) height &&
-                CGDisplayModeGetWidth(candidate) == (size_t) width &&
-                (!chosen || std::fabs(CGDisplayModeGetRefreshRate(candidate) - fps) < std::fabs(CGDisplayModeGetRefreshRate(chosen) - fps))) {
+            if (CGDisplayModeGetPixelWidth(candidate) == (size_t) width && CGDisplayModeGetPixelHeight(candidate) == (size_t) height && CGDisplayModeGetWidth(candidate) == (size_t) width && (!chosen || std::fabs(CGDisplayModeGetRefreshRate(candidate) - fps) < std::fabs(CGDisplayModeGetRefreshRate(chosen) - fps))) {
               chosen = candidate;
             }
           }
