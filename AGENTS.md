@@ -99,21 +99,5 @@ merging. Do not infer conflicts from an unknown or pending mergeability status.
 
 When approving a pull request, the approval itself is sufficient. Do not add a comment solely to accompany it.
 
-## This fork (macOS)
-
-Fork changes are listed in `README.md` and `CHANGELOG.fork.md`; update both with each user-visible change.
-
-Virtual display (`src/platform/macos/virtual_display.mm`):
-
-- Never add or remove a display while the Mac is locked or its displays are asleep, and never force-wake the displays
-  (`IOPMAssertionDeclareUserActivity`, `display_device::wake_display`) while a removal waits for an unlock. Doing both
-  once wedged WindowServer until a forced restart. `prepare()` refuses while locked and `release()` defers removal;
-  keep it that way. `touch $TMPDIR/sunshine-virtual-display-simulate-lock` exercises the locked paths.
-- CoreGraphics only learns about displays added after the process first used it while the main thread runs
-  `[NSApp run]`; until then a new display lists no modes. Sunshine without the tray runs that loop through
-  `run_main_event_loop()`, so don't replace it with a plain wait or a bare `CFRunLoop`. `CGDisplayIsOnline()` keeps
-  returning true for a removed display; use `CGGetOnlineDisplayList()`.
-- The macOS sources build without ARC. A block copied by `dispatch_async` retains the Objective-C objects it captures,
-  so capture an object the block releases as `__block`, or the release isn't the last one.
-- The tests that create a real display are `DISABLED_`. Run them on an unlocked Mac from the build directory with
-  `--gtest_also_run_disabled_tests --gtest_filter='*VirtualDisplayTest*'`.
+This fork adds macOS changes. Read `AGENTS.fork.md` before changing anything under `src/platform/macos` or the fork's
+docs.
