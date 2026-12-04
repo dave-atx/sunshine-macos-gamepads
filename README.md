@@ -5,17 +5,19 @@ that makes controllers work when the host is a Mac. A controller connected to a 
 iPhone, another computer, etc) shows up to the game as a real HID gamepad, rumble included. SIP stays on and no
 paid license is involved.
 
+It can also give each stream a [virtual display](#virtual-display) of its own, made at the client's resolution, so
+the game streams from there and your own screens stay as they are.
+
 This builds on [srikanthamsa/sunshine-macos-gamepads](https://github.com/srikanthamsa/sunshine-macos-gamepads),
 where srikanthamsa did the original work: working out that OpenJoystickDriver's endpoint could stand in for an
 entitlement Sunshine can't hold, writing the first bridge to it, giving the app its own bundle identifier and stable
 signing, and checking that disabling SIP isn't a way around any of it. Thanks to them for all of it. This fork
-replaces their bridge with OJD's own `ojd virtual feed` command, adds rumble, and carries a few ScreenCaptureKit
-changes described below.
+replaces their bridge with OJD's own `ojd virtual feed` command, adds rumble and the virtual display, and carries a
+few ScreenCaptureKit changes described below.
 
 > [!NOTE]
-> Pre-release, and there are no binary releases yet; build it from source. It's in daily use on one Mac (macOS 27.2,
-> Apple silicon) with OpenJoystickDriver 0.6.1, streaming to an Apple TV and an iPad with a Bluetooth Xbox
-> controller. Use OJD 0.6.1 or later: 0.6.0 doesn't launch
+> Pre-release. It's in daily use on one Mac (macOS 27.2, Apple silicon) with OpenJoystickDriver 0.6.1, streaming to
+> an Apple TV and an iPad with a Bluetooth Xbox controller. Use OJD 0.6.1 or later: 0.6.0 doesn't launch
 > ([OpenJoystickDriver#94](https://github.com/OpenJoystickDriver/OpenJoystickDriver/issues/94)), and the 0.6.0
 > pre-releases open a new service connection for every frame `ojd virtual feed` sends, which adds about 11 ms of input
 > latency ([OpenJoystickDriver#81](https://github.com/OpenJoystickDriver/OpenJoystickDriver/issues/81)).
@@ -98,7 +100,7 @@ with a different identifier or signing certificate needs every grant again. In S
 | Permission | What it's for | When macOS asks |
 |---|---|---|
 | Screen & System Audio Recording | Video, and system audio when no `audio_sink` is set | When Sunshine starts; restart Sunshine after granting |
-| Device Control and Data Access (Accessibility before macOS 27) | Moonlight's mouse and keyboard | When Sunshine starts; if Sunshine isn't listed, add it with + |
+| Device Control and Data Access (Accessibility before macOS 27) | Moonlight's mouse and keyboard, and moving game windows onto the [virtual display](#virtual-display) | When Sunshine starts; if Sunshine isn't listed, add it with + |
 | Local Network | Finding clients and connecting to them (macOS 15 and later) | First stream, and again after each update or rebuild |
 | Microphone | Capturing audio from an `audio_sink` device | First stream, and only with `audio_sink` set |
 | Automation (per app) | App commands that script other apps with `osascript`, e.g. System Events | The first time each command runs |
@@ -120,6 +122,49 @@ Info: Gamepad 0 uses OpenJoystickDriver with rumble
 
 and `ojd status` lists the published pad while the stream runs.
 
+## Virtual display
+
+Optional. With it on, each stream gets a display made at the client's resolution and frame rate, added next to your
+others, and Sunshine streams that instead of a physical screen. Your desktop, Dock and menu bar stay where they are,
+nothing on your own screens changes size, and the display goes away when the stream ends. No extra app or driver is
+needed: it uses CoreGraphics' `CGVirtualDisplay`, the private API that every macOS virtual display tool uses.
+
+In the web UI, turn on **Configuration > Audio/Video > Stream a virtual display**, or add it to `sunshine.conf`.
+Listing the game's apps in `capture_apps` as well keeps everything else out of the stream and keeps the game's
+windows on the display:
+
+```ini
+virtual_display = enabled
+capture_apps = [wine]
+```
+
+Restart Sunshine after changing these. The log then shows, for each stream:
+
+```
+Info: Virtual display 161 ready at 1920x1080@60
+Info: Configuring selected display (161) to stream
+...
+Info: Removing virtual display 161
+```
+
+- **When it exists.** Created when an app launches or resumes, removed when the app quits. If the client disconnects
+  while the app keeps running, the display stays, and reconnecting at the same resolution picks it up again.
+  `output_name` and the `dd_` options are ignored while it's up.
+- **Getting the game onto it.** Apps open on the main display unless they have a monitor setting. With
+  `capture_apps` set, Sunshine checks every 2 seconds and moves those apps' windows onto the virtual display when
+  they aren't wholly on it: centered if they fit (launchers, loading windows), otherwise into its top-left corner.
+  This uses the same Accessibility permission as mouse and keyboard input.
+- **Games with a monitor setting.** App commands get `SUNSHINE_VIRTUAL_DISPLAY_INDEX` (the display's position with
+  the main display first and the rest in CoreGraphics' order, which is how Wine numbers monitors) and
+  `SUNSHINE_VIRTUAL_DISPLAY_ID` (its CoreGraphics id), so a prep command can point the game's settings at it before
+  launch. `SUNSHINE_CLIENT_WIDTH` and `SUNSHINE_CLIENT_HEIGHT` give its size.
+- **The Mac must be unlocked.** WindowServer defers adding and removing displays while the Mac is locked or its
+  displays sleep, and catching up on that later has left it unable to stream until a forced restart. So a stream
+  won't start while the Mac is locked (Moonlight shows why), and a display whose stream ended while locked is
+  removed a few seconds after the next unlock.
+- **macOS remembers where it goes.** The display has the same identity every time, so arrange it once in System
+  Settings > Displays and macOS keeps that arrangement.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |
@@ -129,6 +174,8 @@ and `ojd status` lists the published pad while the stream runs.
 | Screen Recording shows as allowed, but the log says `No screen capture permission!` | The build is ad-hoc signed, so its signature changes with every rebuild and the grant no longer matches. Sign it (see [Signing](#signing)), or run `tccutil reset ScreenCapture` after each rebuild and grant it again. |
 | Mouse and keyboard from Moonlight do nothing | Device Control and Data Access (Accessibility) isn't granted to this build. |
 | Stream audio crackles; the log shows `Lost N ms of audio: ...` | Sunshine's capture stalled for longer than its buffers hold. Heavy swapping is the usual cause (check `sysctl vm.swapusage`): quit memory-heavy apps or restart the Mac. Notification banners can stall the system audio tap too, so turn on Do Not Disturb while streaming. |
+| Moonlight says `Can't start the stream: the Mac is locked` | `virtual_display` is on and the Mac is locked or its displays are asleep. Unlock it, then start the stream again. |
+| The stream shows an empty desktop while the game runs on another screen | The game opened on the main display. Add its process to `capture_apps` so Sunshine moves its windows (Wine games show up as `wine`), check that Accessibility is granted (the log warns once if it isn't), or set the game's monitor from `SUNSHINE_VIRTUAL_DISPLAY_INDEX`. |
 | Controller works but feels laggy | OJD is older than 0.6.1 (`ojd --version`). The 0.6.0 pre-releases add about 11 ms to each frame. Update OJD. |
 
 ## Limits
@@ -138,12 +185,15 @@ and `ojd status` lists the published pad while the stream runs.
 - **Tested with one pad and one client at a time.** Sunshine runs one `ojd virtual feed` per pad. srikanthamsa's earlier
   bridge was tested with four pads; this client hasn't been, and neither have several Moonlight clients at once.
 - **OJD is still before 1.0.** The frame format of `ojd virtual feed` may still change.
+- **The virtual display uses a private API.** `CGVirtualDisplay` isn't documented, and a macOS update could change it.
+- **4K on the virtual display.** At 3840x2160, macOS marks 1920x1080 as the display's default mode, and games that
+  reset to the default mode drop to 1080p. 1080p and 1440p are fine.
+- **Windows are moved only with ScreenCaptureKit capture.** If capture falls back to AVFoundation, Sunshine still
+  streams the virtual display but doesn't move windows onto it.
 
 ## Other changes in this fork
 
-- **`virtual_display`** (macOS): each stream gets its own display, created at the client's resolution and frame
-  rate and removed afterwards, so the stream doesn't take over your screens. With `capture_apps` set, those apps'
-  windows are kept on it. Streams can't start while the Mac is locked. See
+- **`virtual_display`** (macOS): see [Virtual display](#virtual-display) and
   [docs/configuration.md](docs/configuration.md#virtual_display).
 - **`capture_apps`** (macOS): stream only the windows of the listed apps instead of the whole display, so the
   desktop, Dock, notifications and the lock screen stay out of the stream. See
@@ -152,7 +202,7 @@ and `ojd status` lists the published pad while the stream runs.
   [SunshineStream/Sunshine#6160](https://github.com/SunshineStream/Sunshine/pull/6160).
 - The app's bundle identifier is `org.marquard.sunshine-gamepads`, so its privacy grants are separate from an
   installed upstream Sunshine.
-- The version is `2026.11.0` instead of upstream's local `0.0.0`.
+- The version is the fork's (`2026.12.0`) instead of upstream's local `0.0.0`.
 
 Everything else follows upstream Sunshine, merged regularly.
 
