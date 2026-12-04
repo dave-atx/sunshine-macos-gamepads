@@ -141,6 +141,10 @@ and `ojd status` lists the published pad while the stream runs.
 
 ## Other changes in this fork
 
+- **`virtual_display`** (macOS): each stream gets its own display, created at the client's resolution and frame
+  rate and removed afterwards, so the stream doesn't take over your screens. With `capture_apps` set, those apps'
+  windows are kept on it. Streams can't start while the Mac is locked. See
+  [docs/configuration.md](docs/configuration.md#virtual_display).
 - **`capture_apps`** (macOS): stream only the windows of the listed apps instead of the whole display, so the
   desktop, Dock, notifications and the lock screen stay out of the stream. See
   [docs/configuration.md](docs/configuration.md#capture_apps).

@@ -25,6 +25,7 @@
 #include "src/platform/macos/misc.h"
 #import "src/platform/macos/sc_capture.h"
 #include "src/platform/macos/sc_capture_loop.h"
+#include "src/platform/macos/virtual_display.h"
 #include "src/platform/macos/vt_encoder.h"
 #include "src/utility.h"
 
@@ -500,9 +501,15 @@ namespace platf {
       return nullptr;
     }
 
-    BOOST_LOG(debug) << "Waking display for capture selector ["sv << display_name << ']';
-    if (!display_device::wake_display(display_name, 1s)) {
-      BOOST_LOG(debug) << "Display wake attempt did not expose the requested display ["sv << display_name << ']';
+    // Waking the displays while a virtual display waits for removal (Mac locked) would make WindowServer
+    // process the deferred hotplug, which has wedged it until a forced restart.
+    if (virtual_display::removal_pending()) {
+      BOOST_LOG(debug) << "Not waking displays: a virtual display is waiting for the Mac to unlock"sv;
+    } else {
+      BOOST_LOG(debug) << "Waking display for capture selector ["sv << display_name << ']';
+      if (!display_device::wake_display(display_name, 1s)) {
+        BOOST_LOG(debug) << "Display wake attempt did not expose the requested display ["sv << display_name << ']';
+      }
     }
 
     auto display_power_guard = display_device::keep_display_awake("Sunshine display capture");
@@ -554,6 +561,7 @@ namespace platf {
             [names addObject:[NSString stringWithUTF8String:name.c_str()]];
           }
           display->sc_capture.captureApplicationNames = names;
+          display->sc_capture.keepApplicationWindowsOnDisplay = virtual_display::active_display() == display_id;
         }
 
         if (display->sc_capture) {
