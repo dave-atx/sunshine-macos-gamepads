@@ -12,8 +12,8 @@ history is in [docs/changelog.md](docs/changelog.md).
   streams it instead of a physical display, and removes it when the stream ends. It sits next to the other displays,
   so the desktop, Dock and menu bar stay where they are. Its id is stable across streams, so macOS remembers where
   it goes. In the web UI under Configuration > Audio/Video.
-  - With `capture_apps` set, windows of those apps that aren't wholly on the virtual display are moved to its
-    top-left corner every 2 s (Accessibility API, which input already needs). Apps without a monitor setting, like
+  - With `capture_apps` set, windows of those apps that aren't wholly on the virtual display are moved onto it
+    every 2 s: centered if they fit, else to its top-left corner (Accessibility API, which input already needs). Apps without a monitor setting, like
     game launchers, open on the main display otherwise.
   - App commands get `SUNSHINE_VIRTUAL_DISPLAY_ID` and `SUNSHINE_VIRTUAL_DISPLAY_INDEX` (main display first, then
     CoreGraphics' order, as Wine numbers monitors), for games that pick a monitor by index.

@@ -1235,9 +1235,9 @@ consent prompt for directory ACLs, so the Web UI shows setup steps for correctin
             bar stay where they are. [output_name](#output_name) and the `dd_` options are ignored while it is up.
 
             Apps open on the main display unless they let you pick a monitor. With [capture_apps](#capture_apps)
-            set, Sunshine keeps those apps' windows on the virtual display, moving any window that isn't wholly on
-            it to its top-left corner (this needs the Accessibility permission, which mouse and keyboard input
-            already use). For games with a monitor setting, app commands get `SUNSHINE_VIRTUAL_DISPLAY_ID` (the
+            set, Sunshine keeps those apps' windows on the virtual display: a window that isn't wholly on it is
+            centered on it, or put in its top-left corner if it's larger (this needs the Accessibility permission,
+            which mouse and keyboard input already use). For games with a monitor setting, app commands get `SUNSHINE_VIRTUAL_DISPLAY_ID` (the
             CoreGraphics display id) and `SUNSHINE_VIRTUAL_DISPLAY_INDEX` (its index with the main display first and
             the others in CoreGraphics' order, which is how Wine numbers monitors).
 

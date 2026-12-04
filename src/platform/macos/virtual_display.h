@@ -70,10 +70,11 @@ namespace platf::virtual_display {
   std::optional<int> display_index(CGDirectDisplayID display_id);
 
   /**
-   * @brief Move an application's windows that aren't wholly on a display to that display's top-left corner.
+   * @brief Move an application's windows that aren't wholly on a display onto it: centered if they fit, else
+   *        to its top-left corner.
    *
    * Uses the Accessibility API, so it needs the same permission as Sunshine's mouse and keyboard input.
-   * Windows already inside the display, and windows already at its corner (e.g. larger than it), are left alone.
+   * Windows already inside the display, and windows already at its corner (larger than it), are left alone.
    *
    * @param pid Application process.
    * @param bounds Display bounds in global coordinates (points).

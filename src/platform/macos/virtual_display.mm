@@ -509,10 +509,17 @@ namespace platf::virtual_display {
         if (!known || CGRectContainsRect(bounds, frame) || CGPointEqualToPoint(position, bounds.origin)) {
           continue;
         }
+        // Center a window that fits, such as a launcher or a loading window, as it would open on a screen of its
+        // own; a larger one goes to the corner so its top-left part shows.
         CGPoint target = bounds.origin;
+        if (size.width <= bounds.size.width && size.height <= bounds.size.height) {
+          target.x += std::floor((bounds.size.width - size.width) / 2);
+          target.y += std::floor((bounds.size.height - size.height) / 2);
+        }
         AXValueRef target_value = AXValueCreate((AXValueType) kAXValueCGPointType, &target);
         if (AXUIElementSetAttributeValue(window, kAXPositionAttribute, target_value) == kAXErrorSuccess) {
-          BOOST_LOG(info) << "Moved a window of pid "sv << pid << " from ("sv << position.x << ',' << position.y << ") onto the virtual display"sv;
+          BOOST_LOG(info) << "Moved a "sv << size.width << 'x' << size.height << " window of pid "sv << pid << " from ("sv << position.x << ',' << position.y
+                          << ") to ("sv << target.x << ',' << target.y << ") on the virtual display"sv;
           ++moved;
         }
         CFRelease(target_value);
