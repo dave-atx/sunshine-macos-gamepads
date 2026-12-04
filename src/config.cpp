@@ -780,6 +780,7 @@ namespace config {
     {},  // adapter_name
     {},  // output_name
     {},  // capture_apps
+    false,  // virtual_display
 
     {
       video_t::dd_t::config_option_e::disabled,  // configuration_option
@@ -1776,6 +1777,7 @@ namespace config {
     string_f(vars, "adapter_name", video.adapter_name);
     string_f(vars, "output_name", video.output_name);
     list_string_f(vars, "capture_apps", video.capture_apps);
+    bool_f(vars, "virtual_display", video.virtual_display);
 
     generic_f(vars, "dd_configuration_option", video.dd.configuration_option, dd::config_option_from_view);
     generic_f(vars, "dd_resolution_option", video.dd.resolution_option, dd::resolution_option_from_view);
