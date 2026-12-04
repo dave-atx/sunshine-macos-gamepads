@@ -14,6 +14,7 @@
 #include <thread>
 
 // platform includes
+#import <AppKit/AppKit.h>
 #import <ApplicationServices/ApplicationServices.h>
 #import <Foundation/Foundation.h>
 #include <IOKit/pwr_mgt/IOPMLib.h>
@@ -66,6 +67,7 @@ namespace platf::virtual_display {
     constexpr auto online_timeout = 5s;
     constexpr auto offline_timeout = 10s;
     constexpr auto poll_interval = 50ms;
+    constexpr auto mode_timeout = 2s;
     // How long to let WindowServer settle after an unlock before removing a display.
     constexpr auto after_unlock_delay = 3s;
 
@@ -84,7 +86,13 @@ namespace platf::virtual_display {
     std::mutex state_mutex;
     state_t state;
 
-    /// Runs removals and CGVirtualDisplay's callbacks. Never takes state_mutex, so prepare() can wait on it.
+    /// CGVirtualDisplay's own queue. It finishes a removal there, so nothing may block on this queue.
+    dispatch_queue_t display_queue() {
+      static dispatch_queue_t q = dispatch_queue_create("sunshine.virtual-display.callbacks", DISPATCH_QUEUE_SERIAL);
+      return q;
+    }
+
+    /// Runs removals, which wait for the display to go offline. Never takes state_mutex, so prepare() can wait on it.
     dispatch_queue_t queue() {
       static dispatch_queue_t q = dispatch_queue_create("sunshine.virtual-display", DISPATCH_QUEUE_SERIAL);
       return q;
@@ -169,7 +177,9 @@ namespace platf::virtual_display {
         return;
       }
       cancel_pending_timer();
-      CGVirtualDisplay *display = state.display;
+      // __block: under MRC a copied block (dispatch_async) retains captured objects, which kept the display
+      // alive until the block finished, so it never went offline while the block waited for that.
+      __block CGVirtualDisplay *display = state.display;
       const CGDirectDisplayID display_id = state.display_id;
       const IOPMAssertionID assertion = state.assertion;
       state.display = nil;
@@ -220,7 +230,7 @@ namespace platf::virtual_display {
         descriptor.vendorID = vendor_id;
         descriptor.productID = product_id;
         descriptor.serialNum = serial_number;
-        descriptor.queue = queue();
+        descriptor.queue = display_queue();
 
         CGVirtualDisplay *display = [[display_class alloc] initWithDescriptor:descriptor];
         [descriptor release];
@@ -265,34 +275,50 @@ namespace platf::virtual_display {
           }
         }
 
-        // macOS adds its own standard modes up to the maximum and picks a default, so select ours.
-        CGDisplayModeRef chosen = nullptr;
-        NSDictionary *options = @{(__bridge NSString *) kCGDisplayShowDuplicateLowResolutionModes: @YES};
-        CFArrayRef modes = CGDisplayCopyAllDisplayModes(display_id, (__bridge CFDictionaryRef) options);
-        for (CFIndex i = 0; modes && i < CFArrayGetCount(modes); i++) {
-          auto candidate = (CGDisplayModeRef) CFArrayGetValueAtIndex(modes, i);
-          if (CGDisplayModeGetPixelWidth(candidate) == (size_t) width && CGDisplayModeGetPixelHeight(candidate) == (size_t) height &&
-              CGDisplayModeGetWidth(candidate) == (size_t) width &&
-              (!chosen || std::fabs(CGDisplayModeGetRefreshRate(candidate) - fps) < std::fabs(CGDisplayModeGetRefreshRate(chosen) - fps))) {
-            chosen = candidate;
-          }
-        }
+        // macOS adds its own standard modes up to the maximum and picks a default, so select ours. Right after
+        // a display with the same serial was removed, the new one can come online before its modes are listed:
+        // retry for a while.
         CGError mode_error = kCGErrorFailure;
-        if (chosen) {
-          CGDisplayConfigRef config;
-          if (CGBeginDisplayConfiguration(&config) == kCGErrorSuccess) {
-            mode_error = CGConfigureDisplayWithDisplayMode(config, display_id, chosen, nullptr);
-            if (mode_error == kCGErrorSuccess) {
-              mode_error = CGCompleteDisplayConfiguration(config, kCGConfigureForAppOnly);
-            } else {
-              CGCancelDisplayConfiguration(config);
+        CFIndex mode_count = 0;
+        bool found = false;
+        const auto mode_deadline = std::chrono::steady_clock::now() + mode_timeout;
+        do {
+          CGDisplayModeRef chosen = nullptr;
+          NSDictionary *options = @{(__bridge NSString *) kCGDisplayShowDuplicateLowResolutionModes: @YES};
+          CFArrayRef modes = CGDisplayCopyAllDisplayModes(display_id, (__bridge CFDictionaryRef) options);
+          mode_count = modes ? CFArrayGetCount(modes) : 0;
+          for (CFIndex i = 0; i < mode_count; i++) {
+            auto candidate = (CGDisplayModeRef) CFArrayGetValueAtIndex(modes, i);
+            if (CGDisplayModeGetPixelWidth(candidate) == (size_t) width && CGDisplayModeGetPixelHeight(candidate) == (size_t) height &&
+                CGDisplayModeGetWidth(candidate) == (size_t) width &&
+                (!chosen || std::fabs(CGDisplayModeGetRefreshRate(candidate) - fps) < std::fabs(CGDisplayModeGetRefreshRate(chosen) - fps))) {
+              chosen = candidate;
             }
           }
-        }
-        if (modes) {
-          CFRelease(modes);
-        }
+          found = chosen != nullptr;
+          if (chosen) {
+            CGDisplayConfigRef config;
+            mode_error = CGBeginDisplayConfiguration(&config);
+            if (mode_error == kCGErrorSuccess) {
+              mode_error = CGConfigureDisplayWithDisplayMode(config, display_id, chosen, nullptr);
+              if (mode_error == kCGErrorSuccess) {
+                mode_error = CGCompleteDisplayConfiguration(config, kCGConfigureForAppOnly);
+              } else {
+                CGCancelDisplayConfiguration(config);
+              }
+            }
+          }
+          if (modes) {
+            CFRelease(modes);
+          }
+          if (mode_error == kCGErrorSuccess) {
+            break;
+          }
+          std::this_thread::sleep_for(poll_interval);
+        } while (std::chrono::steady_clock::now() < mode_deadline);
         if (mode_error != kCGErrorSuccess) {
+          BOOST_LOG(error) << "Virtual display "sv << display_id << ": " << mode_count << " modes listed, "sv
+                           << (found ? "selecting "sv : "none at "sv) << width << 'x' << height << " failed (CGError "sv << mode_error << ')';
           return fail("could not select the client's mode on the virtual display");
         }
 
@@ -305,6 +331,28 @@ namespace platf::virtual_display {
       }
     }
   }  // namespace
+
+  void run_main_event_loop(const std::function<bool()> &should_stop) {
+    @autoreleasepool {
+      // Display change events reach CoreGraphics only through a running NSApplication; a bare CFRunLoop isn't
+      // enough. LSUIElement keeps Sunshine out of the Dock; Accessory does the same for an unbundled binary.
+      [NSApplication sharedApplication];
+      [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+      std::function<bool()> stop_check = should_stop;
+      NSTimer *timer = [NSTimer scheduledTimerWithTimeInterval:0.5
+                                                       repeats:YES
+                                                         block:^(NSTimer *t) {
+                                                           if (stop_check()) {
+                                                             [t invalidate];
+                                                             [NSApp stop:nil];
+                                                             // stop: takes effect after the next event.
+                                                             [NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:YES];
+                                                           }
+                                                         }];
+      (void) timer;
+      [NSApp run];
+    }
+  }
 
   std::optional<std::string> prepare(int width, int height, int fps) {
     std::lock_guard lock {state_mutex};
