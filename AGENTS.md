@@ -98,3 +98,6 @@ confirmed, tell the author in the review summary that the PR needs to be rebased
 merging. Do not infer conflicts from an unknown or pending mergeability status.
 
 When approving a pull request, the approval itself is sufficient. Do not add a comment solely to accompany it.
+
+This fork adds macOS changes. Read `AGENTS.fork.md` before changing anything under `src/platform/macos` or the fork's
+docs.

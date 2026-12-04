@@ -72,6 +72,12 @@ API_AVAILABLE(macos(14.0))
  */
 @property (nonatomic, copy) NSArray<NSString *> *captureApplicationNames;
 /**
+ * @brief Keep the windows of the captureApplicationNames apps on the captured display: every 2 s, a window
+ *        not wholly on it is moved onto it (centered if it fits). Set when Sunshine captures its own virtual display,
+ *        since apps without a monitor setting open on the main display.
+ */
+@property (nonatomic, assign) BOOL keepApplicationWindowsOnDisplay;
+/**
  * @brief Description of what the current content filter selects, to skip no-op filter updates.
  */
 @property (nonatomic, copy) NSString *filterSignature;

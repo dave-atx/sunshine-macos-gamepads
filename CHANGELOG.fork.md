@@ -3,6 +3,33 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
+## [2026.12.1] — unreleased
+
+A virtual display for each stream. Same upstream base as 2026.12.0 (`10383ad0`). Tested on macOS 27.2 (Apple
+silicon), streaming Mass Effect through Wine to an Apple TV at 1080p60.
+
+### Added
+
+- **`virtual_display`** (macOS): with `virtual_display = enabled`, a stream gets a display made at the client's
+  resolution and frame rate (CoreGraphics' private `CGVirtualDisplay` API, as other macOS virtual display tools use),
+  streams it instead of a physical display, and removes it when the stream ends. It sits next to the other displays,
+  so the desktop, Dock and menu bar stay where they are. Its id is stable across streams, so macOS remembers where
+  it goes. No separate tool or prep commands are needed. In the web UI under Configuration > Audio/Video.
+  - With `capture_apps` set, windows of those apps that aren't wholly on the virtual display are moved onto it
+    every 2 s: centered if they fit, else to its top-left corner (Accessibility API, which input already needs).
+    Apps without a monitor setting, like game launchers, open on the main display otherwise.
+  - App commands get `SUNSHINE_VIRTUAL_DISPLAY_ID` and `SUNSHINE_VIRTUAL_DISPLAY_INDEX` (main display first, then
+    CoreGraphics' order, as Wine numbers monitors), for games that pick a monitor by index.
+  - A stream won't start while the Mac is locked or its displays are asleep, and Moonlight shows why. If a stream
+    ends while locked, the display is removed a few seconds after unlock. Display hotplug while locked is deferred
+    by WindowServer, and processing it later has wedged WindowServer until a forced restart. For the same reason,
+    capture no longer wakes the displays while a removal is waiting.
+
+### Changed
+
+- With the tray off, Sunshine's main thread on macOS runs an app event loop instead of only waiting for shutdown.
+  CoreGraphics needs it to see displays added after startup. The app stays out of the Dock.
+
 ## [2026.12.0] — 2026-12-03
 
 First release. Virtual gamepads on a macOS host through
