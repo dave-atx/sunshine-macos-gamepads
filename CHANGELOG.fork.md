@@ -3,7 +3,7 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
-## [2026.12.1] — unreleased
+## [2026.12.1] — 2026-12-03
 
 A virtual display for each stream. Same upstream base as 2026.12.0 (`10383ad0`). Tested on macOS 27.2 (Apple
 silicon), streaming Mass Effect through Wine to an Apple TV at 1080p60.
