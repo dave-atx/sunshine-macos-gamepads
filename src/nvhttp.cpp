@@ -1429,6 +1429,15 @@ namespace nvhttp {
       // The display should be restored in case something fails as there are no other sessions.
       revert_display_configuration = true;
 
+      // A virtual display has to exist before the display is configured and encoders are probed.
+      if (const auto error {display_device::prepare_virtual_display(config::video, *launch_session)}) {
+        tree.put("root.<xmlattr>.status_code", 503);
+        tree.put("root.<xmlattr>.status_message", *error);
+        tree.put("root.gamesession", 0);
+
+        return;
+      }
+
       // We want to prepare display only if there are no active sessions at
       // the moment. This should be done before probing encoders as it could
       // change the active displays.
@@ -1541,6 +1550,15 @@ namespace nvhttp {
     const auto launch_session = make_launch_session(host_audio, args);
 
     if (no_active_sessions) {
+      // A virtual display has to exist before the display is configured and encoders are probed.
+      if (const auto error {display_device::prepare_virtual_display(config::video, *launch_session)}) {
+        tree.put("root.resume", 0);
+        tree.put("root.<xmlattr>.status_code", 503);
+        tree.put("root.<xmlattr>.status_message", *error);
+
+        return;
+      }
+
       // We want to prepare display only if there are no active sessions at
       // the moment. This should be done before probing encoders as it could
       // change the active displays.
