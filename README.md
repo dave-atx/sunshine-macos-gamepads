@@ -202,7 +202,7 @@ Info: Removing virtual display 161
   [SunshineStream/Sunshine#6160](https://github.com/SunshineStream/Sunshine/pull/6160).
 - The app's bundle identifier is `org.marquard.sunshine-gamepads`, so its privacy grants are separate from an
   installed upstream Sunshine.
-- The version is the fork's (`2026.12.0`) instead of upstream's local `0.0.0`.
+- The version is the fork's (`SUNSHINE_FORK_VERSION` in `CMakeLists.txt`) instead of upstream's local `0.0.0`.
 
 Everything else follows upstream Sunshine, merged regularly.
 
