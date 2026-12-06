@@ -229,7 +229,7 @@ cmake --build build
 open build/Sunshine.app
 ```
 
-The tray needs Qt, which this build doesn't use, so it's off. Set `-DBUILD_TESTS=ON` to build the test suite, then
+The tray needs Qt, which this build doesn't use, so it's off (an AppKit tray is in progress; see the changelog). Set `-DBUILD_TESTS=ON` to build the test suite, then
 run `build/tests/test_sunshine --gtest_filter='-*AudioTest*'` (the audio tests wait on a microphone prompt). The
 OJD bridge's tests are in
 [`tests/unit/platform/macos/test_ojd_gamepad.cpp`](tests/unit/platform/macos/test_ojd_gamepad.cpp) and run against

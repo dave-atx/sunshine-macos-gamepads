@@ -73,6 +73,7 @@
   #include <thread>
   #include <unordered_map>
   #include <utility>
+  #include <vector>
 
   // lib includes
   #include <boost/filesystem.hpp>
@@ -342,6 +343,53 @@ namespace system_tray {
   #endif
   };
 
+  /**
+   * @brief Get the complete tray menu, as defined above.
+   *
+   * @return The menu with every platform entry.
+   */
+  struct tray_menu *full_tray_menu() {
+    static struct tray_menu *const menu = tray.menu;
+    return menu;
+  }
+
+  #ifdef __APPLE__
+  /**
+   * @brief Get the tray menu without the Virtual HID Broker group.
+   *
+   * @return The full menu minus the Virtual HID Broker submenu and the separator after it.
+   */
+  struct tray_menu *tray_menu_without_virtualhid() {
+    static std::vector<struct tray_menu> menu = []() {
+      std::vector<struct tray_menu> items;
+      for (auto *item = full_tray_menu();; ++item) {
+        if (item->submenu == virtualhid_license_menu.data()) {
+          ++item;  // Skip the separator after the group as well.
+          continue;
+        }
+        items.push_back(*item);
+        if (item->text == nullptr) {
+          return items;
+        }
+      }
+    }();
+    return menu.data();
+  }
+  #endif
+
+  /**
+   * @brief Select the tray menu for the configured gamepad backend.
+   *
+   * With `ojd_gamepads` on, OpenJoystickDriver publishes the gamepads, so the Virtual HID Broker group is left out.
+   */
+  void select_tray_menu() {
+  #ifdef __APPLE__
+    tray.menu = config::input.ojd_gamepads ? tray_menu_without_virtualhid() : full_tray_menu();
+  #else
+    tray.menu = full_tray_menu();
+  #endif
+  }
+
   #ifdef SUNSHINE_TESTS
   const struct tray &tray_data_for_testing() {
     return tray;
@@ -353,6 +401,7 @@ namespace system_tray {
 
   void reset_tray_data_for_testing() {
     const std::scoped_lock lock(tray_state_mutex());
+    tray.menu = full_tray_menu();
     tray.icon = tray.allIconPaths[0];
     tray.tooltip = PROJECT_NAME;
     tray.notification_icon = nullptr;
@@ -531,7 +580,8 @@ namespace system_tray {
       };
     }
     #else
-    if (config::input.controller && config::input.gamepad_driver != config::GAMEPAD_DRIVER_NONE && notify_if_unlicensed && !license.licensed()) {
+    // With ojd_gamepads on, the broker is only a fallback, so its license isn't worth a startup notification.
+    if (!config::input.ojd_gamepads && config::input.controller && config::input.gamepad_driver != config::GAMEPAD_DRIVER_NONE && notify_if_unlicensed && !license.licensed()) {
       if (license.service_available) {
         tray.notification_title = "Virtual HID Broker License";
         tray.notification_text = "Activate a machine license to use virtual gamepads. Click to manage the license.";
@@ -575,8 +625,6 @@ namespace system_tray {
     #endif
 
     const std::scoped_lock lock(tray_state_mutex());
-    clear_tray_notification();
-
     const auto displayed_version = version.empty() ? "unknown" : std::format("v{}", version);
     auto &notification_text = virtualhid_driver_notification_text_storage();
     notification_text = std::format(
@@ -584,6 +632,15 @@ namespace system_tray {
       displayed_version,
       supported_versions
     );
+    BOOST_LOG(warning) << notification_text;
+    #ifdef __APPLE__
+    // With ojd_gamepads on, the broker is only a fallback: keep the log line, skip the notification.
+    if (config::input.ojd_gamepads) {
+      return;
+    }
+    #endif
+
+    clear_tray_notification();
     tray.notification_title = "Update Virtual HID Broker";
     tray.notification_text = notification_text.c_str();
     tray.notification_icon = tray.allIconPaths[4];
@@ -591,7 +648,6 @@ namespace system_tray {
       launch_ui("/troubleshooting#virtualhid");
     };
 
-    BOOST_LOG(warning) << notification_text;
     if (tray_initialized_state().load()) {
       tray_update(&tray);
     }
@@ -824,6 +880,7 @@ namespace system_tray {
       if (stop_token.stop_requested()) {
         return 1;
       }
+      select_tray_menu();
   #ifdef __APPLE__
       const int result = tray_init_with_options(&tray, TRAY_OPTION_TEMPLATE_ICON);
   #else
