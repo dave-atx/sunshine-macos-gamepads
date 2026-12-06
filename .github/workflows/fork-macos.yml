@@ -51,7 +51,6 @@ jobs:
             cmake \
             node \
             pkgconf \
-            icu4c@78 \
             miniupnpc \
             ninja \
             openssl@4 \
@@ -73,17 +72,12 @@ jobs:
       # The tray needs Qt and isn't used on macOS here, so it's off, as in the local build.
       - name: Configure
         run: |
-          icu4c_root="$(brew --prefix icu4c@78)"
-          export CPPFLAGS="${CPPFLAGS:+${CPPFLAGS} }-I${icu4c_root}/include"
-          export LDFLAGS="${LDFLAGS:+${LDFLAGS} }-L${icu4c_root}/lib"
-          export LIBRARY_PATH="${icu4c_root}/lib${LIBRARY_PATH:+:${LIBRARY_PATH}}"
           cmake -S . -B build -G Ninja \
             -DBUILD_DOCS=OFF \
             -DBUILD_TESTS=ON \
             -DBUILD_WERROR=ON \
             -DCMAKE_BUILD_TYPE=Release \
             -DCPM_libdisplaydevice_SOURCE="${GITHUB_WORKSPACE}/libdisplaydevice" \
-            -DICU_ROOT="${icu4c_root}" \
             -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@4)" \
             -DOpus_ROOT_DIR="$(brew --prefix opus)" \
             -DSUNSHINE_ENABLE_TRAY=OFF
