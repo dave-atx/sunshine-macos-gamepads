@@ -5,7 +5,18 @@ history is in [docs/changelog.md](docs/changelog.md).
 
 ## Unreleased
 
+### Added
+
+- **Experimental: a menu bar icon without Qt.** Configuring with `-DSUNSHINE_ENABLE_TRAY=ON -DTRAY_BACKEND=native`
+  builds the tray against an AppKit backend for LizardByte's `tray` library instead of Qt, so it adds about 0.3 MB
+  where Qt adds about 62 MB. The backend isn't in upstream's `tray` yet; point `CPM_tray_SOURCE` at a checkout of
+  it. Release builds still leave the tray off.
+
 ### Changed
+
+- With `ojd_gamepads = enabled`, the menu bar icon leaves out the Virtual HID Broker submenu and doesn't post the
+  broker's license or version notifications at startup, since OpenJoystickDriver publishes the gamepads. The
+  version warning still goes to the log.
 
 - The app is about 36 MB smaller. It no longer links ICU, which nothing used, and building no longer needs `icu4c`.
   Sent upstream as [SunshineStream/Sunshine#6235](https://github.com/SunshineStream/Sunshine/pull/6235).
