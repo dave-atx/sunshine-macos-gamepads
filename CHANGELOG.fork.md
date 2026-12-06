@@ -3,6 +3,16 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
+## [2026.12.2] — 2026-12-05
+
+Rebased on upstream Sunshine `master` as of 2026-12-05 (`13ca613c`). Tested with the unit tests on macOS 27.2
+(Apple silicon).
+
+### Fixed
+
+- The content filter refresh that runs every 2 s could send an update to a stream that had just been stopped, if
+  the stream ended while the refresh was looking up windows. It now checks again just before sending.
+
 ## [2026.12.1] — 2026-12-03
 
 A virtual display for each stream. Same upstream base as 2026.12.0 (`10383ad0`). Tested on macOS 27.2 (Apple
