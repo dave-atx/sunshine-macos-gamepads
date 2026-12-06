@@ -50,7 +50,7 @@ silicon), streaming Mass Effect through Wine to an Apple TV at 1080p60.
 ## [2026.12.0] — 2026-12-03
 
 First release. Virtual gamepads on a macOS host through
-[OpenJoystickDriver](https://github.com/OpenJoystickDriver/OpenJoystickDriver) (OJD), building on
+[OpenJoystickDriver](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver) (OJD), building on
 [srikanthamsa/sunshine-macos-gamepads](https://github.com/srikanthamsa/sunshine-macos-gamepads), where
 srikanthamsa did the original work. Based on upstream Sunshine `master` as of 2026-12-02 (`10383ad0`). A signed and
 notarized DMG for Apple silicon is on the [releases page](https://github.com/dave-atx/sunshine-macos-gamepads/releases),
@@ -66,7 +66,7 @@ Edition to an Apple TV and an iPad with a Bluetooth Xbox controller.
   real controller. OJD handles its protocol, versioning and access control, so there's no token or socket to set up.
   Every frame lists every control, since OJD treats a missing one as released. Measured from Sunshine's write to the
   pad's HID value, it adds about 1.5 ms (median) with OJD 0.6.1; the 0.6.0 pre-releases add about 11 ms
-  (OpenJoystickDriver#81). Use OJD 0.6.1 or later, since 0.6.0 doesn't launch (OpenJoystickDriver#94).
+  with one service connection per frame. Use OJD 0.6.1 or later, since 0.6.0 doesn't launch.
 - **Rumble** with `ojd_rumble = enabled`. A game's rumble goes back only to the client that owns the pad, and a timed
   rumble is stopped when its duration runs out, as a physical controller would.
 - **Settings in the web UI** under Configuration > Input, with documentation in `docs/configuration.md`. The home

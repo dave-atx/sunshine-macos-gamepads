@@ -432,7 +432,7 @@ consent prompt for directory ACLs, so the Web UI shows setup steps for correctin
         <td>Description</td>
         <td colspan="2">
             Publish virtual gamepads through
-            [OpenJoystickDriver](https://github.com/OpenJoystickDriver/OpenJoystickDriver) instead of libvirtualhid's
+            [OpenJoystickDriver](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver) instead of libvirtualhid's
             licensed broker. Sunshine runs `ojd virtual feed` once per gamepad, so OpenJoystickDriver must be installed
             (it provides `/usr/local/bin/ojd`); no token or socket setup is needed. If its gamepad doesn't start,
             Sunshine falls back to libvirtualhid.
