@@ -58,8 +58,7 @@ static NSArray<SCWindow *> *privacyIndicatorWindows(SCShareableContent *content)
 
 static BOOL applicationMatches(SCRunningApplication *app, NSArray<NSString *> *names) {
   for (NSString *name in names) {
-    if ([app.applicationName caseInsensitiveCompare:name] == NSOrderedSame ||
-        (app.bundleIdentifier.length > 0 && [app.bundleIdentifier caseInsensitiveCompare:name] == NSOrderedSame)) {
+    if ([app.applicationName caseInsensitiveCompare:name] == NSOrderedSame || (app.bundleIdentifier.length > 0 && [app.bundleIdentifier caseInsensitiveCompare:name] == NSOrderedSame)) {
       return YES;
     }
   }
@@ -444,16 +443,21 @@ API_AVAILABLE(macos(14.0))
     if (display) {
       NSString *signature = nil;
       SCContentFilter *filter = makeContentFilter(display, content, self.captureApplicationNames, &signature);
-      if (![signature isEqualToString:self.filterSignature]) {
-        self.filterSignature = signature;
-        std::string description {signature.UTF8String};
-        [current updateContentFilter:filter completionHandler:^(NSError *update_error) {
-          if (update_error) {
-            BOOST_LOG(warning) << "SCCapture could not update the content filter ("sv << description << "): "sv << error_description(update_error);
-          } else {
-            BOOST_LOG(info) << "SCCapture content filter updated: "sv << description;
-          }
-        }];
+      // The lookup can block long enough for the capture to stop or move to a new stream; recheck under
+      // the lock stopCapture takes so the update never reaches a stream that is being torn down.
+      @synchronized(self) {
+        if (!self.stopping && self.stream == current && ![signature isEqualToString:self.filterSignature]) {
+          self.filterSignature = signature;
+          std::string description {signature.UTF8String};
+          [current updateContentFilter:filter
+                     completionHandler:^(NSError *update_error) {
+                       if (update_error) {
+                         BOOST_LOG(warning) << "SCCapture could not update the content filter ("sv << description << "): "sv << error_description(update_error);
+                       } else {
+                         BOOST_LOG(info) << "SCCapture content filter updated: "sv << description;
+                       }
+                     }];
+        }
       }
     }
     if (self.keepApplicationWindowsOnDisplay) {
