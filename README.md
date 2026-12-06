@@ -17,10 +17,9 @@ few ScreenCaptureKit changes described below.
 
 > [!NOTE]
 > Pre-release. It's in daily use on one Mac (macOS 27.2, Apple silicon) with OpenJoystickDriver 0.6.1, streaming to
-> an Apple TV and an iPad with a Bluetooth Xbox controller. Use OJD 0.6.1 or later: 0.6.0 doesn't launch
-> ([OpenJoystickDriver#94](https://github.com/OpenJoystickDriver/OpenJoystickDriver/issues/94)), and the 0.6.0
-> pre-releases open a new service connection for every frame `ojd virtual feed` sends, which adds about 11 ms of input
-> latency ([OpenJoystickDriver#81](https://github.com/OpenJoystickDriver/OpenJoystickDriver/issues/81)).
+> an Apple TV and an iPad with a Bluetooth Xbox controller. Use OJD 0.6.1 or later: 0.6.0 doesn't launch, and the
+> 0.6.0 pre-releases open a new service connection for every frame `ojd virtual feed` sends, which adds about 11 ms of
+> input latency (see OJD's [changelog](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver/-/blob/main/CHANGELOG.md)).
 
 ## Why a fork is needed
 
@@ -29,7 +28,7 @@ Apple grants to a team only after it applies and is approved. Upstream Sunshine 
 macOS: the paid [Virtual HID Broker](https://github.com/LizardByte/libvirtualhid), which holds that entitlement, or
 nothing. If you'd rather pay for the broker, use stock Sunshine; it's the simpler route.
 
-[OpenJoystickDriver](https://github.com/OpenJoystickDriver/OpenJoystickDriver) (OJD) is a separately signed, notarized
+[OpenJoystickDriver](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver) (OJD) is a separately signed, notarized
 app that also holds the entitlement. Its `ojd virtual feed` command publishes a virtual gamepad and drives it from
 JSON lines on stdin. This fork runs that command, so Sunshine never creates a HID device itself.
 
@@ -59,7 +58,7 @@ Download `Sunshine-gamepads-<version>-arm64.dmg` from the
 
 ### 1. Install OpenJoystickDriver
 
-Download the DMG from OJD's [releases](https://github.com/OpenJoystickDriver/OpenJoystickDriver/releases), drag
+Download the DMG from OJD's [releases](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver/-/releases), drag
 **OpenJoystickDriver.app** into Applications and open it. It asks for Input Monitoring and Accessibility (Device
 Control and Data Access on macOS 27), and for its driver extension to be allowed in System Settings > General > Login
 Items & Extensions > Driver Extensions.
@@ -291,7 +290,7 @@ tied to OJD's team. Going through OJD leaves `csrutil status` at `enabled`.
 - [srikanthamsa/sunshine-macos-gamepads](https://github.com/srikanthamsa/sunshine-macos-gamepads): the original
   fork this one builds on.
 - [SunshineStream/Sunshine](https://github.com/SunshineStream/Sunshine): the host itself.
-- [OpenJoystickDriver/OpenJoystickDriver](https://github.com/OpenJoystickDriver/OpenJoystickDriver): the virtual
+- [xte/openjoystickdriver](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver): the virtual
   gamepad driver and its `ojd` command.
 - [moonlight-stream](https://github.com/moonlight-stream): the client and its protocol.
 
@@ -303,8 +302,7 @@ Upstream's README is kept as [README.upstream.md](README.upstream.md), and the f
 GPL-3.0-or-later, the same as Sunshine.
 
 OpenJoystickDriver has its own license,
-[PolyForm Noncommercial 1.0.0](https://github.com/OpenJoystickDriver/OpenJoystickDriver/blob/main/LICENSE). This fork
-runs its `ojd` command and doesn't include any of its code. Noncommercial use is covered; commercial use
-needs a license from OJD's author.
+[MIT OR Apache-2.0](https://gitlab.com/xte/openjoystickdriver/OpenJoystickDriver/-/blob/main/LICENSE) from 0.7.0
+(MPL-2.0 up to 0.6.2). This fork runs its `ojd` command and doesn't include any of its code.
 
 This fork isn't affiliated with or endorsed by the Sunshine project.
