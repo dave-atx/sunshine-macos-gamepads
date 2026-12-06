@@ -22,7 +22,7 @@ else()
         BUNDLE DESTINATION .
         COMPONENT Runtime)
 
-    if(SUNSHINE_ENABLE_TRAY)
+    if(SUNSHINE_ENABLE_TRAY AND SUNSHINE_TRAY_QT_VERSION)
         # Import Qt in this directory so its deployment commands and targets are visible here.
         set(_sunshine_module_path "${CMAKE_MODULE_PATH}")
         find_package(Qt6 REQUIRED COMPONENTS Core)
