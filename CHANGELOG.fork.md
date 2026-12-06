@@ -3,6 +3,13 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
+## Unreleased
+
+### Changed
+
+- The app is about 36 MB smaller. It no longer links ICU, which nothing used, and building no longer needs `icu4c`.
+  Sent upstream as [SunshineStream/Sunshine#6235](https://github.com/SunshineStream/Sunshine/pull/6235).
+
 ## [2026.12.2] — 2026-12-05
 
 Rebased on upstream Sunshine `master` as of 2026-12-05 (`13ca613c`). Tested with the unit tests on macOS 27.2

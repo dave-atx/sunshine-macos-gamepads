@@ -212,20 +212,17 @@ Needs Xcode's command line tools, [Homebrew](https://brew.sh) and [uv](https://d
 match what CI runs ([`.github/workflows/fork-macos.yml`](.github/workflows/fork-macos.yml)).
 
 ```sh
-brew install boost cmake node pkgconf icu4c@78 miniupnpc ninja openssl@4 opus
+brew install boost cmake node pkgconf miniupnpc ninja openssl@4 opus
 
 git clone --recursive https://github.com/dave-atx/sunshine-macos-gamepads.git
 cd sunshine-macos-gamepads
 uv sync --locked --no-install-project
 
-icu="$(brew --prefix icu4c@78)"
-export CPPFLAGS="-I$icu/include" LDFLAGS="-L$icu/lib" LIBRARY_PATH="$icu/lib"
 cmake -S . -B build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_DOCS=OFF \
   -DBUILD_TESTS=OFF \
   -DSUNSHINE_ENABLE_TRAY=OFF \
-  -DICU_ROOT="$icu" \
   -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@4)" \
   -DOpus_ROOT_DIR="$(brew --prefix opus)" \
   -DSUNSHINE_MACOS_SIGN_IDENTITY="Apple Development: Your Name (TEAMID)"
