@@ -279,6 +279,8 @@ protected:
   #elif defined(__APPLE__)
     original_controller_ = config::input.controller;
     original_gamepad_driver_ = config::input.gamepad_driver;
+    original_ojd_gamepads_ = config::input.ojd_gamepads;
+    config::input.ojd_gamepads = false;
     config::input.controller = true;
     config::input.gamepad_driver = config::GAMEPAD_DRIVER_VIRTUALHID;
   #endif
@@ -311,6 +313,7 @@ protected:
   #elif defined(__APPLE__)
     config::input.controller = original_controller_;
     config::input.gamepad_driver = std::move(original_gamepad_driver_);
+    config::input.ojd_gamepads = original_ojd_gamepads_;
   #endif
   }
 
@@ -335,6 +338,7 @@ private:
   #elif defined(__APPLE__)
   bool original_controller_ = false;  ///< Original gamepad input setting restored after each test.
   std::string original_gamepad_driver_;  ///< Original gamepad backend setting restored after each test.
+  bool original_ojd_gamepads_ = false;  ///< Original OpenJoystickDriver gamepad setting restored after each test.
   #endif
 };
 
@@ -599,6 +603,63 @@ INSTANTIATE_TEST_SUITE_P(
   #endif
 
   #ifdef __APPLE__
+TEST_F(SystemTrayTest, OjdGamepadsHideVirtualHidMenu) {
+  config::input.ojd_gamepads = true;
+  ASSERT_EQ(initialize_tray(), 0);
+
+  const auto &tray_data = system_tray::tray_data_for_testing();
+  ASSERT_NE(tray_data.menu, nullptr);
+  EXPECT_STREQ(tray_data.menu[0].text, "Open Sunshine");
+  EXPECT_STREQ(tray_data.menu[1].text, "-");
+  EXPECT_STREQ(tray_data.menu[2].text, "Donate");
+  ASSERT_NE(tray_data.menu[2].submenu, nullptr);
+  EXPECT_STREQ(tray_data.menu[2].submenu[0].text, "GitHub Sponsors");
+  EXPECT_STREQ(tray_data.menu[3].text, "-");
+  EXPECT_STREQ(tray_data.menu[4].text, "Restart");
+  EXPECT_NE(tray_data.menu[4].cb, nullptr);
+  EXPECT_STREQ(tray_data.menu[5].text, "Quit");
+  EXPECT_NE(tray_data.menu[5].cb, nullptr);
+  EXPECT_EQ(tray_data.menu[6].text, nullptr);
+}
+
+TEST_F(SystemTrayTest, OjdGamepadsOffKeepsVirtualHidMenu) {
+  config::input.ojd_gamepads = true;
+  ASSERT_EQ(initialize_tray(), 0);
+  EXPECT_EQ(system_tray::end_tray(), 0);
+  std::ignore = tray_loop(0);
+
+  config::input.ojd_gamepads = false;
+  ASSERT_EQ(initialize_tray(), 0);
+  verify_menu();
+}
+
+TEST_F(SystemTrayTest, OjdGamepadsSuppressVirtualHidLicenseNotification) {
+  config::input.ojd_gamepads = true;
+  lvh::LicenseStatus license;
+  license.service_available = false;
+  license.state = lvh::LicenseState::unavailable;
+
+  system_tray::update_tray_virtualhid_license(license, true);
+
+  const auto &tray_data = system_tray::tray_data_for_testing();
+  EXPECT_EQ(tray_data.notification_title, nullptr);
+  EXPECT_EQ(tray_data.notification_text, nullptr);
+  EXPECT_EQ(tray_data.notification_cb, nullptr);
+  // The submenu still tracks the license, so it's right if OJD is turned off.
+  EXPECT_STREQ(tray_data.menu[2].submenu[0].text, "Status: Unavailable");
+}
+
+TEST_F(SystemTrayTest, OjdGamepadsSuppressMacBrokerVersionNotification) {
+  config::input.ojd_gamepads = true;
+  const auto supported_versions = std::format(">= {}", LIBVIRTUALHID_MACOS_MINIMUM_VERSION);
+  system_tray::update_tray_virtualhid_driver(true, "2026.829.2338", false, supported_versions);  // NOSONAR(cpp:S1313): not an IP address
+
+  const auto &tray_data = system_tray::tray_data_for_testing();
+  EXPECT_EQ(tray_data.notification_title, nullptr);
+  EXPECT_EQ(tray_data.notification_text, nullptr);
+  EXPECT_EQ(tray_data.notification_cb, nullptr);
+}
+
 TEST_F(SystemTrayTest, NotifiesWhenMacBrokerVersionIsUnsupported) {
   const auto supported_versions = std::format(">= {}", LIBVIRTUALHID_MACOS_MINIMUM_VERSION);
   system_tray::update_tray_virtualhid_driver(true, "2026.829.2338", false, supported_versions);  // NOSONAR(cpp:S1313): not an IP address

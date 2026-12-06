@@ -160,6 +160,11 @@ if(SUNSHINE_ENABLE_TRAY AND (WIN32 OR APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux
         target_link_libraries(sunshine_tray_test_helpers PRIVATE
                 gdi32
                 gdiplus)
+    elseif(APPLE AND NOT SUNSHINE_TRAY_QT_VERSION)
+        # With the native tray backend, the helpers crop with screencapture instead of Qt.
+        target_link_libraries(sunshine_tray_test_helpers PRIVATE
+                "-framework Cocoa"
+                "-framework CoreGraphics")
     else()
         find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Gui)
         find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Gui)
