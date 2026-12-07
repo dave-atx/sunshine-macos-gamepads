@@ -3,6 +3,26 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
+## Unreleased
+
+### Changed
+
+- **The virtual display comes from LizardByte's
+  [libvirtualdisplay](https://github.com/LizardByte/libvirtualdisplay)**, through its `DisplayBackend` API, instead
+  of the fork's own code. The macOS backend is
+  [LizardByte/libvirtualdisplay#30](https://github.com/LizardByte/libvirtualdisplay/pull/30); this build pins it from
+  that PR's branch. It also reports the mode macOS actually applied, and tells Moonlight when the previous display is
+  still being removed instead of failing.
+
+### Fixed
+
+- **A stream no longer switches to one of your screens if its virtual display goes away**, for example because
+  another app disabled it. Capture used to fall back to the main display, streaming it with no error; now the stream
+  ends, and the next launch or resume makes a new display.
+- **Stopping Sunshine mid-stream** (Ctrl-C, or a service stop) no longer restores the display settings and removes
+  the virtual display while capture is still running, which made capture restart during shutdown. The fix isn't
+  specific to the virtual display, so it's going upstream on its own.
+
 ## [2026.12.3] — 2026-12-06
 
 Rebased on upstream Sunshine `master` as of 2026-12-06 (`4126fbef`), plus
