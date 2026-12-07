@@ -3,14 +3,19 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
-## Unreleased
+## [2026.12.3] — 2026-12-06
+
+Rebased on upstream Sunshine `master` as of 2026-12-06 (`4126fbef`), plus
+[SunshineStream/Sunshine#6239](https://github.com/SunshineStream/Sunshine/pull/6239). Tested with the unit tests on
+macOS 27.2 (Apple silicon).
 
 ### Added
 
-- **Experimental: a menu bar icon without Qt.** Configuring with `-DSUNSHINE_ENABLE_TRAY=ON -DTRAY_BACKEND=native`
-  builds the tray against an AppKit backend for LizardByte's `tray` library instead of Qt, so it adds about 0.3 MB
-  where Qt adds about 62 MB. The backend isn't in upstream's `tray` yet; point `CPM_tray_SOURCE` at a checkout of
-  it. Release builds still leave the tray off.
+- **A menu bar icon, without Qt.** The release now has the tray, built against an AppKit backend for LizardByte's
+  `tray` library instead of Qt, so it adds about 0.3 MB where Qt adds about 62 MB. The backend isn't in upstream's
+  `tray` yet. To build it yourself, configure with `-DSUNSHINE_ENABLE_TRAY=ON -DTRAY_BACKEND=native` and point
+  `CPM_tray_SOURCE` at a checkout of
+  [dave-atx/tray's `macos-native-backend` branch](https://github.com/dave-atx/tray/tree/macos-native-backend).
 
 ### Changed
 
@@ -19,7 +24,7 @@ history is in [docs/changelog.md](docs/changelog.md).
   version warning still goes to the log.
 
 - The app is about 36 MB smaller. It no longer links ICU, which nothing used, and building no longer needs `icu4c`.
-  Sent upstream as [SunshineStream/Sunshine#6235](https://github.com/SunshineStream/Sunshine/pull/6235).
+  Merged upstream as [SunshineStream/Sunshine#6235](https://github.com/SunshineStream/Sunshine/pull/6235).
 
 ## [2026.12.2] — 2026-12-05
 
