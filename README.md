@@ -126,7 +126,8 @@ and `ojd status` lists the published pad while the stream runs.
 Optional. With it on, each stream gets a display made at the client's resolution and frame rate, added next to your
 others, and Sunshine streams that instead of a physical screen. Your desktop, Dock and menu bar stay where they are,
 nothing on your own screens changes size, and the display goes away when the stream ends. No extra app or driver is
-needed: it uses CoreGraphics' `CGVirtualDisplay`, the private API that every macOS virtual display tool uses.
+needed: it uses CoreGraphics' `CGVirtualDisplay`, the private API that every macOS virtual display tool uses,
+through LizardByte's [libvirtualdisplay](https://github.com/LizardByte/libvirtualdisplay).
 
 In the web UI, turn on **Configuration > Audio/Video > Stream a virtual display**, or add it to `sunshine.conf`.
 Listing the game's apps in `capture_apps` as well keeps everything else out of the stream and keeps the game's
@@ -140,15 +141,18 @@ capture_apps = [wine]
 Restart Sunshine after changing these. The log then shows, for each stream:
 
 ```
-Info: Virtual display 161 ready at 1920x1080@60
+Info: Virtual display: Virtual display 161 ready at 1920x1080@60.
+Info: Streaming virtual display 161 at 1920x1080@60
 Info: Configuring selected display (161) to stream
 ...
-Info: Removing virtual display 161
+Info: Virtual display: Removing virtual display 161.
 ```
 
 - **When it exists.** Created when an app launches or resumes, removed when the app quits. If the client disconnects
-  while the app keeps running, the display stays, and reconnecting at the same resolution picks it up again.
-  `output_name` and the `dd_` options are ignored while it's up.
+  while the app keeps running, the display stays, and reconnecting at the same resolution picks it up again; at
+  another resolution, it's replaced. If the display goes away during a stream, for example because another app
+  disabled it, the stream ends instead of switching to one of your screens. `output_name` and the `dd_` options are
+  ignored while it's up.
 - **Getting the game onto it.** Apps open on the main display unless they have a monitor setting. With
   `capture_apps` set, Sunshine checks every 2 seconds and moves those apps' windows onto the virtual display when
   they aren't wholly on it: centered if they fit (launchers, loading windows), otherwise into its top-left corner.
@@ -173,7 +177,8 @@ Info: Removing virtual display 161
 | Screen Recording shows as allowed, but the log says `No screen capture permission!` | The build is ad-hoc signed, so its signature changes with every rebuild and the grant no longer matches. Sign it (see [Signing](#signing)), or run `tccutil reset ScreenCapture` after each rebuild and grant it again. |
 | Mouse and keyboard from Moonlight do nothing | Device Control and Data Access (Accessibility) isn't granted to this build. |
 | Stream audio crackles; the log shows `Lost N ms of audio: ...` | Sunshine's capture stalled for longer than its buffers hold. Heavy swapping is the usual cause (check `sysctl vm.swapusage`): quit memory-heavy apps or restart the Mac. Notification banners can stall the system audio tap too, so turn on Do Not Disturb while streaming. |
-| Moonlight says `Can't start the stream: the Mac is locked` | `virtual_display` is on and the Mac is locked or its displays are asleep. Unlock it, then start the stream again. |
+| Moonlight says `Can't start the stream: the Mac is locked` or `...displays are asleep` | `virtual_display` is on and the Mac is locked or its displays are asleep. Unlock it, then start the stream again. |
+| Moonlight says `Can't start the stream: the previous virtual display is still being removed` | The last stream's display is still going away, which takes a few seconds after an unlock. Try again shortly. |
 | The stream shows an empty desktop while the game runs on another screen | The game opened on the main display. Add its process to `capture_apps` so Sunshine moves its windows (Wine games show up as `wine`), check that Accessibility is granted (the log warns once if it isn't), or set the game's monitor from `SUNSHINE_VIRTUAL_DISPLAY_INDEX`. |
 | Controller works but feels laggy | OJD is older than 0.6.1 (`ojd --version`). The 0.6.0 pre-releases add about 11 ms to each frame. Update OJD. |
 
