@@ -9,7 +9,7 @@ cmake_minimum_required(VERSION 3.24)
 # version, so a local build reports "0.0.0-dirty". This fork carries a real version
 # so the Web UI and logs identify which build produced a bug report.
 if(NOT DEFINED PROJECT_VERSION OR PROJECT_VERSION STREQUAL "0.0.0")
-    set(SUNSHINE_FORK_VERSION "2026.12.3")
+    set(SUNSHINE_FORK_VERSION "2026.12.4")
 endif()
 
 project(Sunshine VERSION ${SUNSHINE_FORK_VERSION}
