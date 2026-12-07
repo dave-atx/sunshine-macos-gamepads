@@ -46,7 +46,7 @@ handles its own protocol, versioning and access control, so there's no token to 
 doesn't need a Sunshine update. If the process exits mid-stream (OJD restarted, for example), Sunshine starts it
 again with the last state. If a pad doesn't start, Sunshine falls back to its usual libvirtualhid path. The code is in
 [`src/platform/macos/ojd_gamepad.cpp`](src/platform/macos/ojd_gamepad.cpp); from the write to the pad's HID value it
-adds about 1.5 ms (median, OJD 0.6.1).
+adds about 1.5 ms (median, OJD 0.6.1, measured with [`tools/ojd`](tools/ojd)).
 
 ## Setup
 
