@@ -1243,7 +1243,9 @@ consent prompt for directory ACLs, so the Web UI shows setup steps for correctin
 
             A stream can't start while the Mac is locked or its displays are asleep: adding or removing a display
             then can wedge WindowServer. If a stream ends while the Mac is locked, the display stays until a few
-            seconds after it is unlocked.
+            seconds after it is unlocked. Reconnecting at the same mode keeps the display; at another mode, it is
+            replaced. If the display goes away during a stream, for example because another app disabled it, the
+            stream ends instead of switching to another display.
             @note{Uses CoreGraphics' private CGVirtualDisplay API.}
         </td>
     </tr>

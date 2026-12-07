@@ -503,7 +503,7 @@ namespace platf {
 
     // Waking the displays while a virtual display waits for removal (Mac locked) would make WindowServer
     // process the deferred hotplug, which has wedged it until a forced restart.
-    if (virtual_display::removal_pending()) {
+    if (display_device::virtual_display_removal_pending()) {
       BOOST_LOG(debug) << "Not waking displays: a virtual display is waiting for the Mac to unlock"sv;
     } else {
       BOOST_LOG(debug) << "Waking display for capture selector ["sv << display_name << ']';
@@ -561,7 +561,7 @@ namespace platf {
             [names addObject:[NSString stringWithUTF8String:name.c_str()]];
           }
           display->sc_capture.captureApplicationNames = names;
-          display->sc_capture.keepApplicationWindowsOnDisplay = virtual_display::active_display() == display_id;
+          display->sc_capture.keepApplicationWindowsOnDisplay = display_device::virtual_display_name() == std::to_string(display_id);
         }
 
         if (display->sc_capture) {

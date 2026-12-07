@@ -1,7 +1,8 @@
 # Notes for agents: this fork
 
 Rules for the macOS changes this fork carries on top of upstream Sunshine. Upstream's rules in `AGENTS.md` still apply.
-The reasons behind the code-level ones are in comments next to the code (`src/platform/macos/virtual_display.{h,mm}`).
+The reasons behind the code-level ones are in comments next to the code (`src/display_device.cpp`,
+`src/platform/macos/virtual_display.{h,mm}`, and libvirtualdisplay's macOS backend).
 
 ## Docs
 
@@ -13,8 +14,9 @@ The reasons behind the code-level ones are in comments next to the code (`src/pl
 
 - **Never add or remove a display while the Mac is locked or its displays are asleep, and never force-wake the
   displays** (`IOPMAssertionDeclareUserActivity`, `display_device::wake_display`) while a removal waits for an unlock.
-  Doing both once wedged WindowServer until a forced restart. `prepare()` refuses while locked and `release()`
-  defers removal; keep it that way. `touch $TMPDIR/sunshine-virtual-display-simulate-lock` exercises the locked paths.
+  Doing both once wedged WindowServer until a forced restart. libvirtualdisplay (pinned in `package-lock.cmake`)
+  refuses to create a display while locked or asleep and defers removal; Sunshine holds it through a
+  `DisplayBackend` lease in `display_device.cpp`. Change that behavior in libvirtualdisplay, not here.
 - Keep `run_main_event_loop()` on the main thread when the tray is off. Without `[NSApp run]`, CoreGraphics lists no
   modes for displays added later.
 - To check whether a display is online, use `CGGetOnlineDisplayList()`, not `CGDisplayIsOnline()`.
@@ -23,5 +25,5 @@ The reasons behind the code-level ones are in comments next to the code (`src/pl
 
 ## Tests
 
-- The tests that create a real display are `DISABLED_`. Run them on an unlocked Mac from the build directory:
-  `./tests/test_sunshine --gtest_also_run_disabled_tests --gtest_filter='*VirtualDisplayTest*'`.
+- `tests/unit/test_virtual_display.cpp` covers the lifecycle with libvirtualdisplay's `FakeDisplayBackend`; nothing in
+  Sunshine's tests creates a real display. libvirtualdisplay's own tests cover the macOS backend.
