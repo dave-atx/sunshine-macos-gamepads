@@ -1455,7 +1455,8 @@ namespace nvhttp {
       // The display should be restored in case something fails as there are no other sessions.
       revert_display_configuration = true;
 
-      if (const auto prepared {display_device::prepare_stream_display(config::video, *launch_session, video::probe_encoders)}; prepared.error) {
+      // The app's display field decides whether it streams a virtual display, and whether that's made main.
+      if (const auto prepared {display_device::prepare_stream_display(proc::proc.stream_video_config((int) appid), *launch_session, video::probe_encoders)}; prepared.error) {
         tree.put("root.<xmlattr>.status_code", 503);
         tree.put("root.<xmlattr>.status_message", *prepared.error);
         tree.put("root.gamesession", 0);
@@ -1574,7 +1575,7 @@ namespace nvhttp {
     // at the mode it's at.
     if (no_active_sessions) {
       // A failure undoes a virtual display change; a display left as it was stays up.
-      const auto prepared {display_device::prepare_stream_display(config::video, *launch_session, video::probe_encoders)};
+      const auto prepared {display_device::prepare_stream_display(proc::proc.stream_video_config(proc::proc.running()), *launch_session, video::probe_encoders)};
       if (prepared.error) {
         tree.put("root.resume", 0);
         tree.put("root.<xmlattr>.status_code", 503);

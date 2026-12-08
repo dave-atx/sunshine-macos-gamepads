@@ -226,6 +226,117 @@ TEST(ProcessTest, RunningAppsCaptureAppsReplaceTheSetting) {
   EXPECT_EQ(process.capture_apps(), (std::vector<std::string> {"wine"})) << "an app without the field uses the setting";
 }
 
+TEST(ProcessTest, ParsesPerAppDisplay) {
+  const auto file {std::filesystem::temp_directory_path() / "sunshine-display-test.json"};
+  const auto cleanup = util::fail_guard([&file]() {
+    std::error_code ec;
+    std::filesystem::remove(file, ec);
+  });
+  std::ofstream(file) << R"({"env": {}, "apps": [
+    {"name": "Default"},
+    {"name": "Physical", "display": "physical"},
+    {"name": "Virtual", "display": "virtual"},
+    {"name": "Moved", "display": "virtual-move", "capture-apps": ["wine"]},
+    {"name": "Unknown", "display": "sideways"},
+    {"name": "Blank", "display": ""}
+  ]})";
+
+  const auto parsed {proc::parse(file.string())};
+  ASSERT_TRUE(parsed.has_value());
+  const auto &apps {parsed->get_apps()};
+  ASSERT_EQ(apps.size(), 6u);
+  EXPECT_FALSE(apps[0].display_mode.has_value()) << "no field uses the settings";
+  EXPECT_EQ(apps[1].display_mode, proc::display_mode_e::physical);
+  EXPECT_EQ(apps[2].display_mode, proc::display_mode_e::virtual_main);
+  EXPECT_EQ(apps[3].display_mode, proc::display_mode_e::virtual_move);
+  EXPECT_EQ(apps[3].capture_apps, (std::vector<std::string> {"wine"}));
+  EXPECT_FALSE(apps[4].display_mode.has_value()) << "an unknown value uses the settings";
+  EXPECT_FALSE(apps[5].display_mode.has_value()) << "a blank value uses the settings";
+}
+
+namespace {
+  /**
+   * @brief Make an app with a display mode and capture list.
+   * @param id App ID.
+   * @param display_mode The app's display field.
+   * @param capture_apps The app's capture-apps field.
+   * @return The app.
+   */
+  proc::ctx_t display_app(const std::string &id, std::optional<proc::display_mode_e> display_mode, std::optional<std::vector<std::string>> capture_apps = std::nullopt) {
+    proc::ctx_t app {};
+    app.id = id;
+    app.name = "App " + id;
+    app.display_mode = display_mode;
+    app.capture_apps = std::move(capture_apps);
+    return app;
+  }
+}  // namespace
+
+TEST(ProcessTest, DisplayModeDecidesWhatCaptureShows) {
+  const auto restore = util::fail_guard([old = config::video.capture_apps]() {
+    config::video.capture_apps = old;
+  });
+  config::video.capture_apps = {"wine"};
+
+  boost::process::v1::environment env = boost::this_process::environment();
+  proc::proc_t process(std::move(env), {
+                                         display_app("1", proc::display_mode_e::physical, std::vector<std::string> {"Game"}),
+                                         display_app("2", proc::display_mode_e::virtual_main, std::vector<std::string> {"Game"}),
+                                         display_app("3", proc::display_mode_e::virtual_move, std::vector<std::string> {"Game"}),
+                                         display_app("4", proc::display_mode_e::virtual_move, std::vector<std::string> {}),
+                                         display_app("5", proc::display_mode_e::virtual_move),
+                                       });
+  const auto cleanup = util::fail_guard([&process]() {
+    process.terminate();
+  });
+
+  const auto capture_while = [&process](int app_id) {
+    EXPECT_EQ(process.execute(app_id, std::make_shared<rtsp_stream::launch_session_t>()), 0);
+    auto names {process.capture_apps()};
+    process.terminate();
+    return names;
+  };
+  EXPECT_TRUE(capture_while(1).empty()) << "physical shows the whole display";
+  EXPECT_TRUE(capture_while(2).empty()) << "virtual shows the whole display";
+  EXPECT_EQ(capture_while(3), (std::vector<std::string> {"Game"})) << "virtual-move uses the app's list";
+  EXPECT_EQ(capture_while(4), (std::vector<std::string> {"wine"})) << "an empty list falls back to the setting";
+  EXPECT_EQ(capture_while(5), (std::vector<std::string> {"wine"})) << "no list falls back to the setting";
+}
+
+TEST(ProcessTest, StreamVideoConfigAppliesTheAppsDisplay) {
+  auto &video {config::video};
+  const auto restore = util::fail_guard([old_virtual = video.virtual_display, old_option = video.dd.configuration_option]() {
+    config::video.virtual_display = old_virtual;
+    config::video.dd.configuration_option = old_option;
+  });
+  using enum config::video_t::dd_t::config_option_e;
+
+  boost::process::v1::environment env = boost::this_process::environment();
+  const proc::proc_t process(std::move(env), {
+                                               display_app("1", std::nullopt),
+                                               display_app("2", proc::display_mode_e::physical),
+                                               display_app("3", proc::display_mode_e::virtual_main),
+                                               display_app("4", proc::display_mode_e::virtual_move),
+                                             });
+
+  video.virtual_display = true;
+  video.dd.configuration_option = ensure_primary;
+  EXPECT_TRUE(process.stream_video_config(0).virtual_display) << "no app uses the settings";
+  EXPECT_TRUE(process.stream_video_config(1).virtual_display) << "an app without the field uses the settings";
+  EXPECT_EQ(process.stream_video_config(1).dd.configuration_option, ensure_primary);
+  EXPECT_FALSE(process.stream_video_config(2).virtual_display) << "physical turns the virtual display off";
+  EXPECT_EQ(process.stream_video_config(4).dd.configuration_option, verify_only) << "virtual-move doesn't make it main";
+
+  video.virtual_display = false;
+  video.dd.configuration_option = disabled;
+  const auto main {process.stream_video_config(3)};
+  EXPECT_TRUE(main.virtual_display) << "virtual turns it on";
+  EXPECT_EQ(main.dd.configuration_option, ensure_primary) << "and makes it main";
+  const auto moved {process.stream_video_config(4)};
+  EXPECT_TRUE(moved.virtual_display) << "virtual-move turns it on";
+  EXPECT_EQ(moved.dd.configuration_option, disabled) << "and leaves the option alone unless it would make it main";
+}
+
 #ifdef _WIN32
 TEST(ProcessTest, ExpandsEnvironmentNamesWithoutChangingTheirCase) {
   auto env = boost::this_process::environment();

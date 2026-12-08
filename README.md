@@ -124,25 +124,28 @@ and `ojd status` lists the published pad while the stream runs.
 ## Virtual display
 
 Optional. With it on, each stream gets a display made at the client's resolution and frame rate, added next to your
-others, and Sunshine streams that instead of a physical screen. Your desktop, Dock and menu bar stay where they are,
-nothing on your own screens changes size, and the display goes away when the stream ends. No extra app or driver is
-needed: it uses CoreGraphics' `CGVirtualDisplay`, the private API that every macOS virtual display tool uses,
+others, and Sunshine streams that instead of a physical screen. Nothing on your own screens changes size, your
+desktop, Dock and menu bar stay where they are unless the app opens on the virtual display (below), and the
+display goes away when the stream ends. No extra app or driver is needed: it uses CoreGraphics' `CGVirtualDisplay`, the private API that every macOS virtual display tool uses,
 through LizardByte's [libvirtualdisplay](https://github.com/LizardByte/libvirtualdisplay).
 
-In the web UI, turn on **Configuration > Audio/Video > Stream a virtual display**, or add it to `sunshine.conf`.
-Listing the game's apps in `capture-apps` as well keeps everything else out of the stream and keeps the game's
-windows on the display. Set it on the game in `apps.json`, so other apps such as Desktop still show the whole display:
+Choose it per app in the web UI under **Applications > Edit > Display**, or with `display` in `apps.json`:
 
-```ini
-virtual_display = enabled
-```
+| Display | `display` | What it does |
+|---|---|---|
+| Use the settings | (none) | A virtual display if `virtual_display` is on, otherwise the physical display. |
+| Physical display | `"physical"` | The whole display from `output_name` (Display Id), no virtual display. |
+| Virtual display: the app opens on it | `"virtual"` | Makes the virtual display the main display, with the menu bar and Dock, so the app opens on it. Best for native Mac games, including fullscreen ones. |
+| Virtual display: move these apps onto it | `"virtual-move"` | Moves the `capture-apps` apps' windows onto the virtual display and streams only their windows. For Wine games, which show up as `wine`. |
 
 ```json
-{ "name": "Mass Effect 2", "capture-apps": ["wine"], "detached": ["..."] }
+{ "name": "Mass Effect 2", "display": "virtual-move", "capture-apps": ["wine"], "detached": ["..."] }
+{ "name": "Hades", "display": "virtual", "cmd": "open -W -a Hades" }
 ```
 
-The `capture_apps` setting in `sunshine.conf` applies the same list to every app without its own; Desktop then
-shows only black. The web UI keeps `capture-apps` when you edit an app there but doesn't show it.
+**Configuration > Audio/Video > Stream a virtual display** (`virtual_display = enabled`) is the default for apps
+without `display`. The `capture_apps` setting in `sunshine.conf` applies its list to those apps, and to
+`virtual-move` apps without their own; Desktop then shows only black, so leave it empty and set lists per app.
 
 Restart Sunshine after changing these. The log then shows, for each stream:
 
@@ -159,8 +162,9 @@ Info: Virtual display: Removing virtual display 161.
   another resolution, it's replaced. If the display goes away during a stream, for example because another app
   disabled it, the stream ends instead of switching to one of your screens. `output_name` and the `dd_` options are
   ignored while it's up.
-- **Getting the game onto it.** Apps open on the main display unless they have a monitor setting. With
-  `capture_apps` set, Sunshine checks every 2 seconds and moves those apps' windows onto the virtual display when
+- **Getting the game onto it.** Apps open on the main display unless they have a monitor setting. With `"virtual"`,
+  the virtual display is the main display while the stream runs; Sunshine moves your displays back when it ends,
+  or macOS does if Sunshine quits. With `"virtual-move"`, Sunshine checks every 2 seconds and moves those apps' windows onto the virtual display when
   they aren't wholly on it: centered if they fit (launchers, loading windows), otherwise into its top-left corner.
   This uses the same Accessibility permission as mouse and keyboard input.
 - **Games with a monitor setting.** App commands get `SUNSHINE_VIRTUAL_DISPLAY_INDEX` (the display's position with
@@ -185,7 +189,7 @@ Info: Virtual display: Removing virtual display 161.
 | Stream audio crackles; the log shows `Lost N ms of audio: ...` | Sunshine's capture stalled for longer than its buffers hold. Heavy swapping is the usual cause (check `sysctl vm.swapusage`): quit memory-heavy apps or restart the Mac. Notification banners can stall the system audio tap too, so turn on Do Not Disturb while streaming. |
 | Moonlight says `Can't start the stream: the Mac is locked` or `...displays are asleep` | `virtual_display` is on and the Mac is locked or its displays are asleep. Unlock it, then start the stream again. |
 | Moonlight says `Can't start the stream: the previous virtual display is still being removed` | The last stream's display is still going away, which takes a few seconds after an unlock. Try again shortly. |
-| The stream shows an empty desktop while the game runs on another screen | The game opened on the main display. Add its process to the app's `capture-apps` so Sunshine moves its windows (Wine games show up as `wine`), check that Accessibility is granted (the log warns once if it isn't), or set the game's monitor from `SUNSHINE_VIRTUAL_DISPLAY_INDEX`. |
+| The stream shows an empty desktop while the game runs on another screen | The game opened on the main display. Set the app's Display to "Virtual display: the app opens on it" (`"display": "virtual"`), or to "move these apps onto it" with the game's process (Wine games show up as `wine`), check that Accessibility is granted (the log warns once if it isn't), or set the game's monitor from `SUNSHINE_VIRTUAL_DISPLAY_INDEX`. |
 | Controller works but feels laggy | OJD is older than 0.6.1 (`ojd --version`). The 0.6.0 pre-releases add about 11 ms to each frame. Update OJD. |
 
 ## Limits
@@ -206,8 +210,8 @@ Info: Virtual display: Removing virtual display 161.
 - **`virtual_display`** (macOS): see [Virtual display](#virtual-display) and
   [docs/configuration.md](docs/configuration.md#virtual_display).
 - **`capture_apps`** (macOS): stream only the windows of the listed apps instead of the whole display, so the
-  desktop, Dock, notifications and the lock screen stay out of the stream. An app's `capture-apps` list in
-  `apps.json` replaces it while that app runs. See [docs/configuration.md](docs/configuration.md#capture_apps).
+  desktop, Dock, notifications and the lock screen stay out of the stream. An app's `display` and `capture-apps`
+  in `apps.json` replace it while that app runs. See [docs/configuration.md](docs/configuration.md#capture_apps).
 - The purple screen-recording indicator is left out of the captured frames. The upstream version of this is
   [SunshineStream/Sunshine#6160](https://github.com/SunshineStream/Sunshine/pull/6160).
 - The app's bundle identifier is `org.marquard.sunshine-gamepads`, so its privacy grants are separate from an

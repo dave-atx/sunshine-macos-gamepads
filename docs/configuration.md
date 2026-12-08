@@ -1210,9 +1210,9 @@ consent prompt for directory ACLs, so the Web UI shows setup steps for correctin
             left out (black). Matched case-insensitively against the application name or bundle id; apps started after
             the stream begins are picked up within about 2 seconds. Leave empty to capture the whole display.
 
-            An app can set its own list with `capture-apps` in `apps.json`, which replaces this setting while it
-            runs; `"capture-apps": []` captures the whole display, e.g. for Desktop. To filter only your games, leave
-            this setting empty and give each game its own list.
+            An app can choose its display with `display` in `apps.json`: `"physical"` and `"virtual"` capture the
+            whole display, and `"virtual-move"` uses the app's `capture-apps` list, or this setting if it has none.
+            An app without `display` uses its `capture-apps` list if it has one; `[]` captures the whole display.
         </td>
     </tr>
     <tr>
@@ -1236,7 +1236,14 @@ consent prompt for directory ACLs, so the Web UI shows setup steps for correctin
             **macOS only.** When a stream starts, create a virtual display at the client's resolution and frame
             rate and stream it instead of a physical display; remove it when the stream ends (or, with an app still
             running, when the app quits). The display is added next to your others, so your desktop, Dock and menu
-            bar stay where they are. [output_name](#output_name) and the `dd_` options are ignored while it is up.
+            bar stay where they are. [output_name](#output_name) and the `dd_` options are ignored while it is up,
+            except that [dd_configuration_option](#dd_configuration_option) `ensure_primary` makes it the main
+            display, with the menu bar and Dock, until the stream ends.
+
+            An app can override this setting with `display` in `apps.json`: `"physical"` streams the physical
+            display, `"virtual"` a virtual display made main so the app opens on it, and `"virtual-move"` a virtual
+            display that the app's `capture-apps` windows are moved onto. The web UI sets it under
+            **Applications > Edit > Display**.
 
             Apps open on the main display unless they let you pick a monitor. With [capture_apps](#capture_apps)
             set, Sunshine keeps those apps' windows on the virtual display: a window that isn't wholly on it is

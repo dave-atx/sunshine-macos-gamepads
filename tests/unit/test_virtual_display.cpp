@@ -5,6 +5,7 @@
 
 // test includes
 #include "../tests_common.h"
+#include "../tests_log_checker.h"
 
 // standard includes
 #include <chrono>
@@ -263,6 +264,26 @@ TEST_F(VirtualDisplayTest, StreamDisplayIsPreparedAndProbed) {
   EXPECT_TRUE(prepared.changed_virtual_display) << "created";
   EXPECT_EQ(probe.calls, 1);
   EXPECT_TRUE(display_device::virtual_display_name().has_value());
+}
+
+TEST_F(VirtualDisplayTest, EnsurePrimaryTriesToMakeTheDisplayMain) {
+  // The fake display's id (1000 and up) isn't a real display, so making it main fails without touching the host's.
+  video_config.dd.configuration_option = config::video_t::dd_t::config_option_e::ensure_primary;
+  probe_t probe;
+  const auto prepared {display_device::prepare_stream_display(video_config, session, probe.fn())};
+  EXPECT_FALSE(prepared.error.has_value()) << "a display that can't be made main is still streamed";
+  const auto name {display_device::virtual_display_name()};
+  ASSERT_TRUE(name.has_value());
+#ifdef __APPLE__
+  EXPECT_TRUE(log_checker::line_contains("test_sunshine.log", "Couldn't make virtual display " + *name + " the main display"));
+#else
+  EXPECT_TRUE(log_checker::line_contains("test_sunshine.log", "Making the virtual display primary isn't supported on this platform (" + *name + ')'));
+#endif
+
+  // The next stream keeps the display without making it main.
+  video_config.dd.configuration_option = config::video_t::dd_t::config_option_e::verify_only;
+  EXPECT_FALSE(display_device::prepare_stream_display(video_config, session, probe.fn()).error.has_value());
+  EXPECT_EQ(display_device::virtual_display_name(), name);
 }
 
 TEST_F(VirtualDisplayTest, EncoderFailureAfterModeReplacementReleasesDisplay) {
