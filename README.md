@@ -52,8 +52,10 @@ adds about 1.5 ms (median, OJD 0.6.1, measured with [`tools/ojd`](tools/ojd)).
 
 Requires macOS 14.2 or later and a Moonlight client.
 
-Download `Sunshine-gamepads-<version>-arm64.dmg` from the
-[releases](https://github.com/dave-atx/sunshine-macos-gamepads/releases) (Apple silicon, signed and notarized) and drag
+Download the latest
+[`Sunshine-gamepads-arm64.dmg`](https://github.com/dave-atx/sunshine-macos-gamepads/releases/latest/download/Sunshine-gamepads-arm64.dmg)
+(Apple silicon, signed and notarized; older versions are on the
+[releases](https://github.com/dave-atx/sunshine-macos-gamepads/releases) page) and drag
 **Sunshine.app** into Applications, or build it as described in [Building from source](#building-from-source).
 
 ### 1. Install OpenJoystickDriver
@@ -284,7 +286,7 @@ runtime and a Developer ID Application certificate, builds the DMG, notarizes an
 ```sh
 xcrun notarytool store-credentials sunshine-gamepads --apple-id you@example.com --team-id TEAMID  # once
 scripts/release-macos.sh 2026.12.0                # build/cpack_artifacts/Sunshine-gamepads-2026.12.0-arm64.dmg
-scripts/release-macos.sh 2026.12.0 --publish      # GitHub release v2026.12.0-gamepads with that DMG
+scripts/release-macos.sh 2026.12.0 --publish      # GitHub release v2026.12.0-gamepads, the DMG as Sunshine-gamepads-arm64.dmg
 ```
 
 The version must match `SUNSHINE_FORK_VERSION` in `CMakeLists.txt`, and the release notes are its section in
