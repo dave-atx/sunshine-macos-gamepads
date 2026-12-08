@@ -10,6 +10,8 @@
 // standard includes
 #include <functional>
 #include <optional>
+#include <utility>
+#include <vector>
 
 // platform includes
 #include <CoreGraphics/CoreGraphics.h>
@@ -47,4 +49,33 @@ namespace platf::virtual_display {
    * @return The number of windows moved.
    */
   int move_windows_onto(pid_t pid, CGRect bounds);
+  /**
+   * @brief Where each display sat, to put the displays back with restore_display_origins.
+   */
+  using display_origins_t = std::vector<std::pair<CGDirectDisplayID, CGPoint>>;
+
+  /**
+   * @brief Make a display the main display, the one with the menu bar and Dock, by moving every display so it sits
+   *        at the origin, as dragging the menu bar in System Settings does.
+   *
+   * Applied for this process only (kCGConfigureForAppOnly), so macOS puts the displays back if Sunshine exits or
+   * crashes. Don't call it while the session is locked or the displays are asleep.
+   *
+   * @param display_id Display to make main.
+   * @return Where the displays were; empty if the display was main already. An empty optional if it failed.
+   */
+  std::optional<display_origins_t> make_main_display(CGDirectDisplayID display_id);
+
+  /**
+   * @brief Put displays back where make_main_display found them. Displays that are gone are skipped.
+   * @param origins What make_main_display returned.
+   * @return True if the displays were moved back.
+   */
+  bool restore_display_origins(const display_origins_t &origins);
+
+  /**
+   * @brief Check whether the session is locked. Display sleep sets the same flag.
+   * @return True if locked, or if there is no session.
+   */
+  bool session_locked();
 }  // namespace platf::virtual_display

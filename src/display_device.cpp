@@ -8,6 +8,7 @@
 // standard includes
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -18,6 +19,7 @@
 #include <string_view>
 #include <thread>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 // lib includes
@@ -168,6 +170,10 @@ namespace display_device {
       std::shared_ptr<virtual_display_setup_t> setup {};  ///< The acquire or change_mode in progress, if any.
       std::condition_variable setup_done {};  ///< Notified when a setup returns.
       std::chrono::milliseconds setup_timeout {VIRTUAL_DISPLAY_SETUP_TIMEOUT};  ///< How long a launch or resume waits for the display.
+#ifdef __APPLE__
+      /// Where the displays were before the virtual display was made main, to put them back on release.
+      std::optional<platf::virtual_display::display_origins_t> origins_before_main {};
+#endif
     } VD_DATA;
 
     /**
@@ -197,12 +203,69 @@ namespace display_device {
     }
 
     /**
+     * @brief Put the displays back where they were before the virtual display was made main, if it was. Call with
+     *        VD_DATA.mutex held.
+     */
+    void restore_main_display_unlocked() {
+#ifdef __APPLE__
+      if (auto origins {std::exchange(VD_DATA.origins_before_main, std::nullopt)}) {
+        if (platf::virtual_display::session_locked()) {
+          // Reconfiguring displays while locked is what wedged WindowServer; macOS picks a main display once the
+          // virtual display is removed after the unlock.
+          BOOST_LOG(info) << "The Mac is locked; leaving the main display to macOS when the virtual display goes";
+        } else if (platf::virtual_display::restore_display_origins(*origins)) {
+          BOOST_LOG(info) << "Restored the display arrangement from before the virtual display was made main";
+        } else {
+          BOOST_LOG(warning) << "Couldn't restore the display arrangement; macOS restores it when Sunshine exits";
+        }
+      }
+#endif
+    }
+
+    /**
      * @brief Give the virtual display back, if Sunshine holds one. Returns at once; the backend removes it, later
      *        if removing it isn't safe yet.
      */
     void release_virtual_display() {
       std::lock_guard lock {VD_DATA.mutex};
+      // Put the displays back while the virtual display still exists, so macOS doesn't pick a main display itself.
+      restore_main_display_unlocked();
       VD_DATA.lease.reset();
+    }
+
+    /**
+     * @brief Put the displays back if the virtual display was made main, keeping the virtual display.
+     */
+    void restore_main_display() {
+      std::lock_guard lock {VD_DATA.mutex};
+      restore_main_display_unlocked();
+    }
+
+    /**
+     * @brief Make the virtual display the main display, for dd_configuration_option = ensure_primary or an app
+     *        whose display is "virtual", so apps open on it.
+     * @param name The virtual display's capture selector.
+     */
+    void make_virtual_display_main(const std::string &name) {
+#ifdef __APPLE__
+      std::lock_guard lock {VD_DATA.mutex};
+      CGDirectDisplayID id {};
+      if (const auto [end, error] {std::from_chars(name.data(), name.data() + name.size(), id)}; !VD_DATA.lease || error != std::errc {} || end != name.data() + name.size()) {
+        return;
+      }
+      const auto origins {platf::virtual_display::make_main_display(id)};
+      if (!origins) {
+        BOOST_LOG(warning) << "Couldn't make virtual display " << name << " the main display";
+        return;
+      }
+      if (!origins->empty() && !VD_DATA.origins_before_main) {
+        // Keep the first arrangement: a replaced virtual display was main in the later ones.
+        VD_DATA.origins_before_main = *origins;
+      }
+      BOOST_LOG(info) << "Virtual display " << name << " is the main display";
+#else
+      BOOST_LOG(info) << "Making the virtual display primary isn't supported on this platform (" << name << ')';
+#endif
     }
 
     /**
@@ -1084,9 +1147,15 @@ namespace display_device {
   }
 
   void configure_display(const config::video_t &video_config, const rtsp_stream::launch_session_t &session) {
-    if (virtual_display_name()) {
-      // It was made at the client's mode; there is nothing to verify or change.
-      BOOST_LOG(info) << "Streaming the virtual display; skipping display device configuration.";
+    if (const auto name {virtual_display_name()}) {
+      // It was made at the client's mode; there is nothing to verify or change, except which display is main.
+      if (video_config.dd.configuration_option == config::video_t::dd_t::config_option_e::ensure_primary) {
+        make_virtual_display_main(*name);
+      } else {
+        // A kept display may have been made main for the previous app.
+        restore_main_display();
+        BOOST_LOG(info) << "Streaming the virtual display; skipping display device configuration.";
+      }
       return;
     }
 

@@ -468,10 +468,52 @@ namespace proc {
 
   std::vector<std::string> proc_t::capture_apps() const {
     std::lock_guard lock {running_app_mutex()};
-    if (_app_id > 0 && _app.capture_apps) {
+    if (_app_id <= 0) {
+      return config::video.capture_apps;
+    }
+    if (_app.display_mode) {
+      if (*_app.display_mode != display_mode_e::virtual_move) {
+        // The whole display: the physical one, or a virtual one the app opens on.
+        return {};
+      }
+      if (_app.capture_apps && !_app.capture_apps->empty()) {
+        return *_app.capture_apps;
+      }
+      return config::video.capture_apps;
+    }
+    if (_app.capture_apps) {
       return *_app.capture_apps;
     }
     return config::video.capture_apps;
+  }
+
+  config::video_t proc_t::stream_video_config(int app_id) const {
+    auto video {config::video};
+    const auto app {std::find_if(_apps.begin(), _apps.end(), [app_id](const auto &ctx) {
+      return ctx.id == std::to_string(app_id);
+    })};
+    if (app == _apps.end() || !app->display_mode) {
+      return video;
+    }
+
+    using enum config::video_t::dd_t::config_option_e;
+    switch (*app->display_mode) {
+      case display_mode_e::physical:
+        video.virtual_display = false;
+        break;
+      case display_mode_e::virtual_main:
+        video.virtual_display = true;
+        video.dd.configuration_option = ensure_primary;
+        break;
+      case display_mode_e::virtual_move:
+        video.virtual_display = true;
+        if (video.dd.configuration_option == ensure_primary) {
+          // The windows are moved onto the display, so it doesn't need to be main.
+          video.dd.configuration_option = verify_only;
+        }
+        break;
+    }
+    return video;
   }
 
   void proc_t::update_apps_and_env(proc_t &&other) {
@@ -794,6 +836,7 @@ namespace proc {
         auto wait_all = app_node.get_optional<bool>("wait-all"s);
         auto exit_timeout = app_node.get_optional<int>("exit-timeout"s);
         auto capture_apps = app_node.get_child_optional("capture-apps"s);
+        auto display = app_node.get_optional<std::string>("display"s);
 
         std::vector<proc::cmd_t> prep_cmds;
         if (!exclude_global_prep.value_or(false)) {
@@ -872,6 +915,17 @@ namespace proc {
             }
           }
           ctx.capture_apps = std::move(names);
+        }
+        if (display) {
+          if (*display == "physical"sv) {
+            ctx.display_mode = display_mode_e::physical;
+          } else if (*display == "virtual"sv) {
+            ctx.display_mode = display_mode_e::virtual_main;
+          } else if (*display == "virtual-move"sv) {
+            ctx.display_mode = display_mode_e::virtual_move;
+          } else if (!display->empty()) {
+            BOOST_LOG(warning) << "App ["sv << name << "] has an unknown display ["sv << *display << "]; using the settings"sv;
+          }
         }
 
         auto possible_ids = calculate_app_id(name, ctx.image_path, i++);

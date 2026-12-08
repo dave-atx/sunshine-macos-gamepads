@@ -43,6 +43,15 @@ namespace proc {
   using cmd_t = config::prep_cmd_t;
 
   /**
+   * @brief macOS: which display an app streams, from its `display` field in apps.json.
+   */
+  enum class display_mode_e {
+    physical,  ///< "physical": the display from the output_name setting, whole, with no virtual display.
+    virtual_main,  ///< "virtual": a virtual display made the main display, so the app opens on it; whole display.
+    virtual_move,  ///< "virtual-move": a virtual display that the `capture-apps` apps' windows are moved onto.
+  };
+
+  /**
    * pre_cmds -- guaranteed to be executed unless any of the commands fail.
    * detached -- commands detached from Sunshine
    * cmd -- Runs indefinitely until:
@@ -86,6 +95,11 @@ namespace proc {
      *        captures the whole display; unset uses the setting.
      */
     std::optional<std::vector<std::string>> capture_apps;
+    /**
+     * @brief macOS: the `display` field, which replaces the virtual_display setting while this app streams; unset
+     *        uses the settings.
+     */
+    std::optional<display_mode_e> display_mode;
   };
 
   /**
@@ -158,6 +172,17 @@ namespace proc {
      *         the whole display. Safe to call from the capture thread.
      */
     std::vector<std::string> capture_apps() const;
+    /**
+     * @brief Get the video settings a stream of an app prepares its display with: the settings, with the app's
+     *        `display` field applied.
+     *
+     * "physical" turns the virtual display off. "virtual" turns it on and makes it the main display
+     * (dd_configuration_option = ensure_primary). "virtual-move" turns it on without making it main.
+     *
+     * @param app_id The app being launched or resumed; an unknown ID gets the settings unchanged.
+     * @return The video settings.
+     */
+    config::video_t stream_video_config(int app_id) const;
     /**
      * @brief Terminate the launched application process.
      */
