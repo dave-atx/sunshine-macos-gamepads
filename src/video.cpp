@@ -2741,6 +2741,7 @@ namespace video {
     double minimum_fps_target = (config::video.minimum_fps_target > 0.0) ? config::video.minimum_fps_target : (config.framerate / 2);
     std::chrono::duration<double, std::milli> max_frametime {1000.0 / minimum_fps_target};
     BOOST_LOG(info) << "Minimum FPS target set to ~"sv << minimum_fps_target << "fps ("sv << max_frametime.count() << "ms)"sv;
+    auto last_encode_start = std::chrono::steady_clock::now();
 
     auto shutdown_event = mail->event<bool>(mail::shutdown);
     auto packets = mail::man->queue<packet_t>(mail::video_packets);
@@ -2780,7 +2781,7 @@ namespace video {
 
       // Encode at a minimum FPS to avoid image quality issues with static content
       if (!requested_idr_frame || images->peek()) {
-        if (auto img = images->pop(max_frametime)) {
+        if (auto img = images->pop(repeat_frame_wait(last_encode_start, max_frametime, std::chrono::steady_clock::now()))) {
           frame_timestamp = img->frame_timestamp;
           if (session->convert(*img)) {
             BOOST_LOG(error) << "Could not convert image"sv;
@@ -2805,6 +2806,7 @@ namespace video {
         break;
       }
 
+      last_encode_start = std::chrono::steady_clock::now();
       if (encode(frame_nr++, *session, packets, channel_data, frame_timestamp)) {
         BOOST_LOG(error) << "Could not encode video packet"sv;
         return;
@@ -2816,6 +2818,11 @@ namespace video {
       // This is useful for KVM switch scenarios where mouse may disappear during streaming
       platf::enable_mouse_keys();
     }
+  }
+
+  std::chrono::duration<double, std::milli> repeat_frame_wait(std::chrono::steady_clock::time_point last_encode_start, std::chrono::duration<double, std::milli> max_frametime, std::chrono::steady_clock::time_point now) {
+    const std::chrono::duration<double, std::milli> elapsed = now - last_encode_start;
+    return std::max(max_frametime - elapsed, std::chrono::duration<double, std::milli>::zero());
   }
 
   input::touch_port_t make_port(platf::display_t *display, const config_t &config) {

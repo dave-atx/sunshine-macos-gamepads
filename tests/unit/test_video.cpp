@@ -8,6 +8,7 @@
 // standard includes
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <limits>
 #include <optional>
 #include <string>
@@ -712,4 +713,27 @@ TEST_F(FrameTimestampQueueTest, ConsumesEntriesOnce) {
 
   EXPECT_EQ(ts(1), video::match_frame_timestamp(queue, 1));
   EXPECT_EQ(std::nullopt, video::match_frame_timestamp(queue, 1));
+}
+
+TEST(RepeatFrameWait, WaitsTheFullIntervalRightAfterAnEncodeStarts) {
+  const auto start = std::chrono::steady_clock::now();
+  const std::chrono::duration<double, std::milli> max_frametime {1000.0 / 30};
+
+  EXPECT_DOUBLE_EQ(video::repeat_frame_wait(start, max_frametime, start).count(), max_frametime.count());
+}
+
+TEST(RepeatFrameWait, SubtractsTimeSpentEncoding) {
+  const auto start = std::chrono::steady_clock::now();
+  const std::chrono::duration<double, std::milli> max_frametime {1000.0 / 30};
+
+  // A 22 ms encode leaves 11.3 ms of the 33.3 ms interval, so the repeat still lands 33.3 ms after the last frame.
+  EXPECT_NEAR(video::repeat_frame_wait(start, max_frametime, start + std::chrono::milliseconds(22)).count(), max_frametime.count() - 22, 1e-6);
+}
+
+TEST(RepeatFrameWait, DoesNotWaitOnceTheIntervalHasPassed) {
+  const auto start = std::chrono::steady_clock::now();
+  const std::chrono::duration<double, std::milli> max_frametime {1000.0 / 30};
+
+  EXPECT_EQ(video::repeat_frame_wait(start, max_frametime, start + std::chrono::milliseconds(34)).count(), 0);
+  EXPECT_EQ(video::repeat_frame_wait(start, max_frametime, start + std::chrono::milliseconds(100)).count(), 0);
 }

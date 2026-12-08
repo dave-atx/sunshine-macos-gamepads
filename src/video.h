@@ -890,6 +890,19 @@ namespace video {
    */
   int probe_encoders();
 
+  /**
+   * @brief How long to wait for a new captured frame before repeating the last one.
+   *
+   * The wait runs from when the previous frame started encoding, so time spent encoding doesn't
+   * stretch the interval between repeated frames past the minimum frame rate.
+   *
+   * @param last_encode_start When the previous frame started encoding.
+   * @param max_frametime Longest interval allowed between encoded frames.
+   * @param now Current time.
+   * @return Time left to wait, never negative.
+   */
+  std::chrono::duration<double, std::milli> repeat_frame_wait(std::chrono::steady_clock::time_point last_encode_start, std::chrono::duration<double, std::milli> max_frametime, std::chrono::steady_clock::time_point now);
+
   // Several NTSC standard refresh rates are hardcoded here, because their
   // true rate requires a denominator of 1001. ffmpeg's av_d2q() would assume it could
   // reduce 29.97 to 2997/100 but this would be slightly wrong. We also include
