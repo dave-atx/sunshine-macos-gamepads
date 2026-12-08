@@ -1199,34 +1199,6 @@ consent prompt for directory ACLs, so the Web UI shows setup steps for correctin
 </table>
 
 
-### capture_apps
-
-<table>
-    <tr>
-        <td>Description</td>
-        <td colspan="2">
-            **macOS only.** Capture only the windows of these applications on the selected display, instead of
-            everything on it. The desktop, Dock, menu bar, notifications, the lock screen and other apps' windows are
-            left out (black). Matched case-insensitively against the application name or bundle id; apps started after
-            the stream begins are picked up within about 2 seconds. Leave empty to capture the whole display.
-
-            An app can choose its display with `display` in `apps.json`: `"physical"` and `"virtual"` capture the
-            whole display, and `"virtual-move"` uses the app's `capture-apps` list, or this setting if it has none.
-            An app without `display` uses its `capture-apps` list if it has one; `[]` captures the whole display.
-        </td>
-    </tr>
-    <tr>
-        <td>Default</td>
-        <td colspan="2">@code{}@endcode</td>
-    </tr>
-    <tr>
-        <td>Example</td>
-        <td colspan="2">@code{}
-            capture_apps = [wine, com.example.MyGame]
-            @endcode</td>
-    </tr>
-</table>
-
 ### virtual_display
 
 <table>
@@ -1245,11 +1217,11 @@ consent prompt for directory ACLs, so the Web UI shows setup steps for correctin
             display that the app's `capture-apps` windows are moved onto. The web UI sets it under
             **Applications > Edit > Display**.
 
-            Apps open on the main display unless they let you pick a monitor. With [capture_apps](#capture_apps)
-            set, Sunshine keeps those apps' windows on the virtual display: a window that isn't wholly on it is
-            centered on it, or put in its top-left corner if it's larger (this needs the Accessibility permission,
-            which mouse and keyboard input already use). For games with a monitor setting, app commands get `SUNSHINE_VIRTUAL_DISPLAY_ID` (the
-            CoreGraphics display id) and `SUNSHINE_VIRTUAL_DISPLAY_INDEX` (its index with the main display first and
+            Apps open on the main display unless they let you pick a monitor. With `"virtual-move"`, Sunshine keeps
+            the windows of the apps in the app's `capture-apps` on the virtual display, and streams only theirs: a
+            window that isn't wholly on it is centered on it, or put in its top-left corner if it's larger (this
+            needs the Accessibility permission, which mouse and keyboard input already use). For games with a
+            monitor setting, app commands get `SUNSHINE_VIRTUAL_DISPLAY_ID` (the CoreGraphics display id) and `SUNSHINE_VIRTUAL_DISPLAY_INDEX` (its index with the main display first and
             the others in CoreGraphics' order, which is how Wine numbers monitors).
 
             A stream can't start while the Mac is locked or its displays are asleep: adding or removing a display

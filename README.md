@@ -143,9 +143,9 @@ Choose it per app in the web UI under **Applications > Edit > Display**, or with
 { "name": "Hades", "display": "virtual", "cmd": "open -W -a Hades" }
 ```
 
-**Configuration > Audio/Video > Stream a virtual display** (`virtual_display = enabled`) is the default for apps
-without `display`. The `capture_apps` setting in `sunshine.conf` applies its list to those apps, and to
-`virtual-move` apps without their own; Desktop then shows only black, so leave it empty and set lists per app.
+Apps without `display` follow **Configuration > Audio/Video > Stream a virtual display by default**
+(`virtual_display`). It's off unless you turn it on, so they stream the physical display, as upstream Sunshine does.
+With it on, they get a virtual display that isn't made main.
 
 Restart Sunshine after changing these. The log then shows, for each stream:
 
@@ -209,9 +209,8 @@ Info: Virtual display: Removing virtual display 161.
 
 - **`virtual_display`** (macOS): see [Virtual display](#virtual-display) and
   [docs/configuration.md](docs/configuration.md#virtual_display).
-- **`capture_apps`** (macOS): stream only the windows of the listed apps instead of the whole display, so the
-  desktop, Dock, notifications and the lock screen stay out of the stream. An app's `display` and `capture-apps`
-  in `apps.json` replace it while that app runs. See [docs/configuration.md](docs/configuration.md#capture_apps).
+- **`display` and `capture-apps`** in `apps.json` (macOS): which display each app streams; see
+  [Virtual display](#virtual-display).
 - The purple screen-recording indicator is left out of the captured frames. The upstream version of this is
   [SunshineStream/Sunshine#6160](https://github.com/SunshineStream/Sunshine/pull/6160).
 - The app's bundle identifier is `org.marquard.sunshine-gamepads`, so its privacy grants are separate from an

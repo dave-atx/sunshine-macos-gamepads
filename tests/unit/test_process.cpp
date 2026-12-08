@@ -182,48 +182,15 @@ TEST(ProcessTest, ParsesPerAppCaptureApps) {
   });
   std::ofstream(file) << R"({"env": {}, "apps": [
     {"name": "Desktop"},
-    {"name": "Steam", "capture-apps": []},
     {"name": "Game", "capture-apps": ["wine", "", "Game Launcher"]}
   ]})";
 
   const auto parsed {proc::parse(file.string())};
   ASSERT_TRUE(parsed.has_value());
   const auto &apps {parsed->get_apps()};
-  ASSERT_EQ(apps.size(), 3u);
-  EXPECT_FALSE(apps[0].capture_apps.has_value()) << "no field uses the setting";
-  ASSERT_TRUE(apps[1].capture_apps.has_value()) << "an empty list still overrides the setting";
-  EXPECT_TRUE(apps[1].capture_apps->empty());
-  EXPECT_EQ(apps[2].capture_apps, (std::vector<std::string> {"wine", "Game Launcher"})) << "blank names are skipped";
-}
-
-TEST(ProcessTest, RunningAppsCaptureAppsReplaceTheSetting) {
-  auto &setting {config::video.capture_apps};
-  const auto restore = util::fail_guard([&setting, old = setting]() {
-    setting = old;
-  });
-  setting = {"wine"};
-
-  proc::ctx_t desktop {};
-  desktop.id = "1";
-  desktop.name = "Desktop";
-  desktop.capture_apps = std::vector<std::string> {};
-  proc::ctx_t game {};
-  game.id = "2";
-  game.name = "Game";
-  boost::process::v1::environment env = boost::this_process::environment();
-  proc::proc_t process(std::move(env), {std::move(desktop), std::move(game)});
-  const auto cleanup = util::fail_guard([&process]() {
-    process.terminate();
-  });
-
-  EXPECT_EQ(process.capture_apps(), (std::vector<std::string> {"wine"})) << "nothing running";
-  ASSERT_EQ(process.execute(1, std::make_shared<rtsp_stream::launch_session_t>()), 0);
-  EXPECT_TRUE(process.capture_apps().empty()) << "Desktop captures the whole display";
-  process.terminate();
-  EXPECT_EQ(process.capture_apps(), (std::vector<std::string> {"wine"})) << "back to the setting once it stops";
-
-  ASSERT_EQ(process.execute(2, std::make_shared<rtsp_stream::launch_session_t>()), 0);
-  EXPECT_EQ(process.capture_apps(), (std::vector<std::string> {"wine"})) << "an app without the field uses the setting";
+  ASSERT_EQ(apps.size(), 2u);
+  EXPECT_TRUE(apps[0].capture_apps.empty());
+  EXPECT_EQ(apps[1].capture_apps, (std::vector<std::string> {"wine", "Game Launcher"})) << "blank names are skipped";
 }
 
 TEST(ProcessTest, ParsesPerAppDisplay) {
@@ -262,7 +229,7 @@ namespace {
    * @param capture_apps The app's capture-apps field.
    * @return The app.
    */
-  proc::ctx_t display_app(const std::string &id, std::optional<proc::display_mode_e> display_mode, std::optional<std::vector<std::string>> capture_apps = std::nullopt) {
+  proc::ctx_t display_app(const std::string &id, std::optional<proc::display_mode_e> display_mode, std::vector<std::string> capture_apps = {}) {
     proc::ctx_t app {};
     app.id = id;
     app.name = "App " + id;
@@ -273,17 +240,12 @@ namespace {
 }  // namespace
 
 TEST(ProcessTest, DisplayModeDecidesWhatCaptureShows) {
-  const auto restore = util::fail_guard([old = config::video.capture_apps]() {
-    config::video.capture_apps = old;
-  });
-  config::video.capture_apps = {"wine"};
-
   boost::process::v1::environment env = boost::this_process::environment();
   proc::proc_t process(std::move(env), {
-                                         display_app("1", proc::display_mode_e::physical, std::vector<std::string> {"Game"}),
-                                         display_app("2", proc::display_mode_e::virtual_main, std::vector<std::string> {"Game"}),
-                                         display_app("3", proc::display_mode_e::virtual_move, std::vector<std::string> {"Game"}),
-                                         display_app("4", proc::display_mode_e::virtual_move, std::vector<std::string> {}),
+                                         display_app("1", std::nullopt, {"Game"}),
+                                         display_app("2", proc::display_mode_e::physical, {"Game"}),
+                                         display_app("3", proc::display_mode_e::virtual_main, {"Game"}),
+                                         display_app("4", proc::display_mode_e::virtual_move, {"Game"}),
                                          display_app("5", proc::display_mode_e::virtual_move),
                                        });
   const auto cleanup = util::fail_guard([&process]() {
@@ -296,11 +258,13 @@ TEST(ProcessTest, DisplayModeDecidesWhatCaptureShows) {
     process.terminate();
     return names;
   };
-  EXPECT_TRUE(capture_while(1).empty()) << "physical shows the whole display";
-  EXPECT_TRUE(capture_while(2).empty()) << "virtual shows the whole display";
-  EXPECT_EQ(capture_while(3), (std::vector<std::string> {"Game"})) << "virtual-move uses the app's list";
-  EXPECT_EQ(capture_while(4), (std::vector<std::string> {"wine"})) << "an empty list falls back to the setting";
-  EXPECT_EQ(capture_while(5), (std::vector<std::string> {"wine"})) << "no list falls back to the setting";
+  EXPECT_TRUE(process.capture_apps().empty()) << "nothing running";
+  EXPECT_TRUE(capture_while(1).empty()) << "no display field shows the whole display, list or not";
+  EXPECT_TRUE(capture_while(2).empty()) << "physical shows the whole display";
+  EXPECT_TRUE(capture_while(3).empty()) << "virtual shows the whole display";
+  EXPECT_EQ(capture_while(4), (std::vector<std::string> {"Game"})) << "virtual-move uses the app's list";
+  EXPECT_TRUE(capture_while(5).empty()) << "virtual-move without a list shows the whole display";
+  EXPECT_TRUE(process.capture_apps().empty()) << "nothing running once it stops";
 }
 
 TEST(ProcessTest, StreamVideoConfigAppliesTheAppsDisplay) {
