@@ -22,6 +22,12 @@ history is in [docs/changelog.md](docs/changelog.md).
 - **`capture-apps` only applies with `"display": "virtual-move"`.** Add `"display": "virtual-move"` to games that
   set `capture-apps`; without it they now stream the whole display.
 
+### Fixed
+
+- **A stream that hangs while disconnecting no longer leaves the physical displays off.** A stuck encoder triggers
+  a forced shutdown when the client disconnects, and that shutdown now restores the display settings too, the same
+  as the one on quit (SunshineStream/Sunshine#6246).
+
 ### Removed
 
 - **The `capture_apps` setting.** Per-app lists replace it, and it made Desktop stream only black. Sunshine ignores
