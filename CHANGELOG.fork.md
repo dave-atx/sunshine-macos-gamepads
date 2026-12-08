@@ -3,6 +3,16 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
+## [2026.12.6] — 2026-12-07
+
+Adds the review fix for [SunshineStream/Sunshine#6249](https://github.com/SunshineStream/Sunshine/pull/6249).
+
+### Fixed
+
+- **A frame VideoToolbox drops is no longer skipped over.** The encoder could report a dropped frame without an
+  error, or finish a frame ahead of an earlier one that then failed, and the client got frames that depend on one it
+  never received (corrupted video until the next keyframe). Either now restarts the encoder on a keyframe.
+
 ## [2026.12.5] — 2026-12-07
 
 Adds [SunshineStream/Sunshine#6249](https://github.com/SunshineStream/Sunshine/pull/6249), and the virtual display
