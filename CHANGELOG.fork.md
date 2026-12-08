@@ -3,6 +3,40 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
+## [2026.12.5] — unreleased
+
+Adds [SunshineStream/Sunshine#6249](https://github.com/SunshineStream/Sunshine/pull/6249), and the virtual display
+lifecycle fixes from the review of
+[SunshineStream/Sunshine#6247](https://github.com/SunshineStream/Sunshine/issues/6247). libvirtualdisplay now comes
+from LizardByte's `master`, where [LizardByte/libvirtualdisplay#30](https://github.com/LizardByte/libvirtualdisplay/pull/30)
+merged; the code is the same as in 2026.12.4.
+
+### Added
+
+- **Per-app `capture-apps`.** An app in `apps.json` can set which apps' windows the stream shows, replacing the
+  `capture_apps` setting while it runs; `"capture-apps": []` shows the whole display. With `capture_apps = [wine]`,
+  Desktop and Steam Big Picture used to stream only black. To filter only the games, clear the setting and add
+  `"capture-apps": ["wine"]` to each game.
+
+### Changed
+
+- **4K60 with VideoToolbox.** Apple silicon now uses the standard HEVC encoder instead of the low-latency one, which
+  topped out around 45 fps at 4K, and keeps up to 2 frames in flight instead of encoding one at a time. On an M3 Pro
+  with full-screen motion, 4K60 HEVC went from 34 fps with dropped frames to 60 fps with none. H.264 at 4K is still
+  limited to about 30 fps by the hardware.
+- **Launching while another client is starting a stream** now fails with "Another client is starting a stream. Try
+  again in a moment." It used to change the display under the first client.
+- **With Virtual Display on, a launch fails if virtual displays aren't available**, with a message to turn the
+  option off, instead of streaming a physical display.
+
+### Fixed
+
+- **A failed launch or resume no longer leaves a virtual display it changed**, and a launch whose client never
+  connects removes its display after the timeout. The app keeps running.
+- **A virtual display that takes more than 15 seconds to come up** fails the launch with a message to try again, and
+  is removed when it does come up.
+- **Capture no longer starts on a physical screen** when macOS lists a new virtual display late.
+
 ## [2026.12.4] — 2026-12-07
 
 Rebased on upstream Sunshine `master` as of 2026-12-07 (`3fb19ad2`), which now has the fork's privacy indicator fix
