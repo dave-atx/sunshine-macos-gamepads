@@ -1209,6 +1209,10 @@ consent prompt for directory ACLs, so the Web UI shows setup steps for correctin
             everything on it. The desktop, Dock, menu bar, notifications, the lock screen and other apps' windows are
             left out (black). Matched case-insensitively against the application name or bundle id; apps started after
             the stream begins are picked up within about 2 seconds. Leave empty to capture the whole display.
+
+            An app can set its own list with `capture-apps` in `apps.json`, which replaces this setting while it
+            runs; `"capture-apps": []` captures the whole display, e.g. for Desktop. To filter only your games, leave
+            this setting empty and give each game its own list.
         </td>
     </tr>
     <tr>

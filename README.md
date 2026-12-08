@@ -130,13 +130,19 @@ needed: it uses CoreGraphics' `CGVirtualDisplay`, the private API that every mac
 through LizardByte's [libvirtualdisplay](https://github.com/LizardByte/libvirtualdisplay).
 
 In the web UI, turn on **Configuration > Audio/Video > Stream a virtual display**, or add it to `sunshine.conf`.
-Listing the game's apps in `capture_apps` as well keeps everything else out of the stream and keeps the game's
-windows on the display:
+Listing the game's apps in `capture-apps` as well keeps everything else out of the stream and keeps the game's
+windows on the display. Set it on the game in `apps.json`, so other apps such as Desktop still show the whole display:
 
 ```ini
 virtual_display = enabled
-capture_apps = [wine]
 ```
+
+```json
+{ "name": "Mass Effect 2", "capture-apps": ["wine"], "detached": ["..."] }
+```
+
+The `capture_apps` setting in `sunshine.conf` applies the same list to every app without its own; Desktop then
+shows only black. The web UI keeps `capture-apps` when you edit an app there but doesn't show it.
 
 Restart Sunshine after changing these. The log then shows, for each stream:
 
@@ -179,7 +185,7 @@ Info: Virtual display: Removing virtual display 161.
 | Stream audio crackles; the log shows `Lost N ms of audio: ...` | Sunshine's capture stalled for longer than its buffers hold. Heavy swapping is the usual cause (check `sysctl vm.swapusage`): quit memory-heavy apps or restart the Mac. Notification banners can stall the system audio tap too, so turn on Do Not Disturb while streaming. |
 | Moonlight says `Can't start the stream: the Mac is locked` or `...displays are asleep` | `virtual_display` is on and the Mac is locked or its displays are asleep. Unlock it, then start the stream again. |
 | Moonlight says `Can't start the stream: the previous virtual display is still being removed` | The last stream's display is still going away, which takes a few seconds after an unlock. Try again shortly. |
-| The stream shows an empty desktop while the game runs on another screen | The game opened on the main display. Add its process to `capture_apps` so Sunshine moves its windows (Wine games show up as `wine`), check that Accessibility is granted (the log warns once if it isn't), or set the game's monitor from `SUNSHINE_VIRTUAL_DISPLAY_INDEX`. |
+| The stream shows an empty desktop while the game runs on another screen | The game opened on the main display. Add its process to the app's `capture-apps` so Sunshine moves its windows (Wine games show up as `wine`), check that Accessibility is granted (the log warns once if it isn't), or set the game's monitor from `SUNSHINE_VIRTUAL_DISPLAY_INDEX`. |
 | Controller works but feels laggy | OJD is older than 0.6.1 (`ojd --version`). The 0.6.0 pre-releases add about 11 ms to each frame. Update OJD. |
 
 ## Limits
@@ -200,8 +206,8 @@ Info: Virtual display: Removing virtual display 161.
 - **`virtual_display`** (macOS): see [Virtual display](#virtual-display) and
   [docs/configuration.md](docs/configuration.md#virtual_display).
 - **`capture_apps`** (macOS): stream only the windows of the listed apps instead of the whole display, so the
-  desktop, Dock, notifications and the lock screen stay out of the stream. See
-  [docs/configuration.md](docs/configuration.md#capture_apps).
+  desktop, Dock, notifications and the lock screen stay out of the stream. An app's `capture-apps` list in
+  `apps.json` replaces it while that app runs. See [docs/configuration.md](docs/configuration.md#capture_apps).
 - The purple screen-recording indicator is left out of the captured frames. The upstream version of this is
   [SunshineStream/Sunshine#6160](https://github.com/SunshineStream/Sunshine/pull/6160).
 - The app's bundle identifier is `org.marquard.sunshine-gamepads`, so its privacy grants are separate from an
