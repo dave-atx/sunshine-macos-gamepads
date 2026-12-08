@@ -27,6 +27,8 @@ history is in [docs/changelog.md](docs/changelog.md).
 - **A stream that hangs while disconnecting no longer leaves the physical displays off.** A stuck encoder triggers
   a forced shutdown when the client disconnects, and that shutdown now restores the display settings too, the same
   as the one on quit (SunshineStream/Sunshine#6246).
+- **Stream notifications name the app being streamed.** They kept naming the first app streamed since Sunshine
+  started.
 
 ### Removed
 
