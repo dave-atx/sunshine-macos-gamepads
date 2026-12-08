@@ -3,6 +3,30 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
+## [2026.12.7] — unreleased
+
+### Added
+
+- **Per-app display.** An app in `apps.json` can set `display`, and the web UI's app editor sets it under Display:
+  `"physical"` streams the physical display without a virtual one, `"virtual"` makes the virtual display the main
+  display (menu bar and Dock) so the app opens on it, and `"virtual-move"` moves the `capture-apps` apps' windows
+  onto the virtual display, as 2026.12.5 did for Wine games. `"virtual"` is for native Mac games, including
+  fullscreen ones, which open on the main display and can't be moved. Your displays move back when the stream ends,
+  or when Sunshine quits. Apps without `display` follow Stream a virtual display, as before.
+- **The web UI lists `SUNSHINE_VIRTUAL_DISPLAY_ID` and `SUNSHINE_VIRTUAL_DISPLAY_INDEX`** with the other
+  environment variables app commands get.
+
+### Changed
+
+- **Stream a virtual display is now the default for apps whose Display is Default**, and is labeled that way.
+- **`capture-apps` only applies with `"display": "virtual-move"`.** Add `"display": "virtual-move"` to games that
+  set `capture-apps`; without it they now stream the whole display.
+
+### Removed
+
+- **The `capture_apps` setting.** Per-app lists replace it, and it made Desktop stream only black. Sunshine ignores
+  it in `sunshine.conf`.
+
 ## [2026.12.6] — 2026-12-07
 
 Adds the review fix for [SunshineStream/Sunshine#6249](https://github.com/SunshineStream/Sunshine/pull/6249).
