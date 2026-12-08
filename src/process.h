@@ -91,10 +91,10 @@ namespace proc {
     bool wait_all;  ///< Whether Sunshine waits for all child processes.
     std::chrono::seconds exit_timeout;  ///< Exit timeout.
     /**
-     * @brief macOS: the `capture-apps` list, which replaces the `capture_apps` setting while this app runs. Empty
-     *        captures the whole display; unset uses the setting.
+     * @brief macOS: the `capture-apps` list, for `"display": "virtual-move"`: the apps whose windows are moved onto
+     *        the virtual display and streamed. Ignored for other displays.
      */
-    std::optional<std::vector<std::string>> capture_apps;
+    std::vector<std::string> capture_apps;
     /**
      * @brief macOS: the `display` field, which replaces the virtual_display setting while this app streams; unset
      *        uses the settings.
@@ -168,7 +168,7 @@ namespace proc {
     /**
      * @brief Get the applications whose windows capture shows (macOS).
      *
-     * @return The running app's `capture-apps` list if it has one, otherwise the `capture_apps` setting. Empty means
+     * @return The running app's `capture-apps` list if its display is "virtual-move", otherwise empty, which means
      *         the whole display. Safe to call from the capture thread.
      */
     std::vector<std::string> capture_apps() const;
