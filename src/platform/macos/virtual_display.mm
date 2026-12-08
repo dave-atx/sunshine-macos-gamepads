@@ -3,7 +3,10 @@
  * @brief Definitions for the macOS helpers Sunshine's virtual display needs.
  */
 // standard includes
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <mutex>
 
 // platform includes
@@ -123,5 +126,93 @@ namespace platf::virtual_display {
     }
     CFRelease(app);
     return moved;
+  }
+
+  namespace {
+    /**
+     * @brief Move displays in one transaction, for this process only.
+     * @param origins Each display and where to put it.
+     * @return True if macOS applied it.
+     */
+    bool configure_origins(const display_origins_t &origins) {
+      CGDisplayConfigRef config {};
+      if (CGBeginDisplayConfiguration(&config) != kCGErrorSuccess) {
+        return false;
+      }
+      for (const auto &[id, origin] : origins) {
+        if (CGConfigureDisplayOrigin(config, id, static_cast<int32_t>(origin.x), static_cast<int32_t>(origin.y)) != kCGErrorSuccess) {
+          CGCancelDisplayConfiguration(config);
+          return false;
+        }
+      }
+      return CGCompleteDisplayConfiguration(config, kCGConfigureForAppOnly) == kCGErrorSuccess;
+    }
+
+    /**
+     * @brief Get the active displays that aren't mirrors of another, with where they sit.
+     * @return The displays and their origins.
+     */
+    display_origins_t current_origins() {
+      std::array<CGDirectDisplayID, 32> ids {};
+      std::uint32_t count = 0;
+      display_origins_t origins;
+      if (CGGetActiveDisplayList(static_cast<std::uint32_t>(ids.size()), ids.data(), &count) != kCGErrorSuccess) {
+        return origins;
+      }
+      for (std::uint32_t i = 0; i < count; ++i) {
+        if (CGDisplayMirrorsDisplay(ids[i]) == kCGNullDirectDisplay) {
+          origins.emplace_back(ids[i], CGDisplayBounds(ids[i]).origin);
+        }
+      }
+      return origins;
+    }
+  }  // namespace
+
+  std::optional<display_origins_t> make_main_display(const CGDirectDisplayID display_id) {
+    // Look the display up first: CGDisplayIsMain says yes for an id that isn't online.
+    const auto before = current_origins();
+    const auto target = std::find_if(before.begin(), before.end(), [display_id](const auto &entry) {
+      return entry.first == display_id;
+    });
+    if (target == before.end()) {
+      return std::nullopt;
+    }
+    // The main display is the one at (0, 0); shift every display by the same amount to keep the arrangement.
+    const CGPoint shift = target->second;
+    if (shift.x == 0 && shift.y == 0) {
+      return display_origins_t {};
+    }
+    display_origins_t moved;
+    for (const auto &[id, origin] : before) {
+      moved.emplace_back(id, CGPointMake(origin.x - shift.x, origin.y - shift.y));
+    }
+    if (!configure_origins(moved)) {
+      return std::nullopt;
+    }
+    return before;
+  }
+
+  bool restore_display_origins(const display_origins_t &origins) {
+    const auto now = current_origins();
+    display_origins_t still_here;
+    for (const auto &entry : origins) {
+      if (std::any_of(now.begin(), now.end(), [&entry](const auto &active) {
+            return active.first == entry.first;
+          })) {
+        still_here.push_back(entry);
+      }
+    }
+    return still_here.empty() || configure_origins(still_here);
+  }
+
+  bool session_locked() {
+    const CFDictionaryRef session = CGSessionCopyCurrentDictionary();
+    if (!session) {
+      return true;
+    }
+    const auto locked = static_cast<CFBooleanRef>(CFDictionaryGetValue(session, CFSTR("CGSSessionScreenIsLocked")));
+    const bool result = locked && CFBooleanGetValue(locked);
+    CFRelease(session);
+    return result;
   }
 }  // namespace platf::virtual_display

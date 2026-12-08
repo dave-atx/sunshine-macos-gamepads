@@ -85,3 +85,109 @@ describe('optional application fields', () => {
     expect(app).not.toHaveProperty('index')
   })
 })
+
+describe('display on macOS', () => {
+  /**
+   * @brief Edit an application on macOS, optionally change the display control, and save it.
+   * @param {object} app Application JSON to edit.
+   * @param {object} [control] Display control state to set before saving.
+   * @return {object} The editing context after saving.
+   */
+  function editAndSave(app, control = {}) {
+    const ctx = { ...editContext(app), platform: 'macos' }
+    Apps.methods.editApp.call(ctx, 0)
+    Object.assign(ctx, control)
+    Apps.methods.save.call(ctx)
+    return ctx
+  }
+
+  /**
+   * @brief Get the application JSON the last save posted.
+   * @return {object} The posted application.
+   */
+  function saved() {
+    return JSON.parse(apiFetch.mock.calls[0][1].body)
+  }
+
+  it.each([
+    [{}, 'default', 'wine'],
+    [{ 'capture-apps': ['Game'] }, 'default', 'wine'],
+    [{ display: 'physical' }, 'physical', 'wine'],
+    [{ display: 'virtual' }, 'virtual', 'wine'],
+    [{ display: 'virtual-move', 'capture-apps': ['wine', 'Steam'] }, 'virtual-move', 'wine, Steam'],
+    [{ display: 'virtual-move' }, 'virtual-move', 'wine'],
+    [{ display: 'sideways' }, 'default', 'wine'],
+  ])('shows %j as %s', (fields, mode, custom) => {
+    const ctx = editContext({ name: 'Game', ...fields })
+
+    Apps.methods.editApp.call(ctx, 0)
+
+    expect(ctx.displayMode).toBe(mode)
+    expect(ctx.captureCustom).toBe(custom)
+  })
+
+  it.each(['physical', 'virtual'])('saves %s as the whole display', displayMode => {
+    editAndSave({ name: 'Game', 'capture-apps': ['wine'] }, { displayMode })
+
+    expect(saved().display).toBe(displayMode)
+    expect(saved()).not.toHaveProperty('capture-apps')
+  })
+
+  it('saves virtual-move with its list', () => {
+    editAndSave({ name: 'Game' }, { displayMode: 'virtual-move', captureCustom: ' Hades ,, com.example.game ,' })
+
+    expect(saved().display).toBe('virtual-move')
+    expect(saved()['capture-apps']).toEqual(['Hades', 'com.example.game'])
+  })
+
+  it('removes the display field and keeps an apps.json capture list for the default', () => {
+    editAndSave({ name: 'Game', display: 'virtual', 'capture-apps': ['Game'] }, { displayMode: 'default' })
+
+    expect(saved()).not.toHaveProperty('display')
+    expect(saved()['capture-apps']).toEqual(['Game'])
+  })
+
+  it('round-trips an existing app unchanged', () => {
+    editAndSave({ name: 'Game', display: 'virtual-move', 'capture-apps': ['wine', 'Steam'] })
+
+    expect(saved().display).toBe('virtual-move')
+    expect(saved()['capture-apps']).toEqual(['wine', 'Steam'])
+  })
+
+  it('refuses virtual-move without apps', () => {
+    const ctx = editAndSave({ name: 'Game' }, { displayMode: 'virtual-move', captureCustom: ' , ' })
+
+    expect(ctx.editFormError).toBe('apps.capture_custom_empty')
+    expect(apiFetch).not.toHaveBeenCalled()
+  })
+
+  it('starts a new app on the settings', () => {
+    const ctx = { ...editContext({ name: 'Unused' }), platform: 'macos', displayMode: 'virtual', captureCustom: 'x' }
+
+    Apps.methods.newApp.call(ctx)
+
+    expect(ctx.displayMode).toBe('default')
+    expect(ctx.captureCustom).toBe('wine')
+  })
+
+  it('leaves the fields alone on other platforms', () => {
+    const app = { name: 'Game', display: 'virtual-move', 'capture-apps': ['wine'] }
+    const ctx = editContext(app)
+
+    Apps.methods.editApp.call(ctx, 0)
+    Object.assign(ctx, { displayMode: 'default' })
+    Apps.methods.save.call(ctx)
+
+    expect(saved().display).toBe('virtual-move')
+    expect(saved()['capture-apps']).toEqual(['wine'])
+  })
+
+  it.each([
+    [{ display: 'physical' }, 'apps.badge_display_physical'],
+    [{ display: 'virtual' }, 'apps.badge_display_virtual'],
+    [{ display: 'virtual-move' }, 'apps.badge_display_virtual_move'],
+    [{}, null],
+  ])('badges %j as %s', (app, key) => {
+    expect(Apps.methods.displayBadge(app)).toBe(key)
+  })
+})
