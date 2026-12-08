@@ -132,6 +132,7 @@ namespace nvhttp {
     return probe_for_stream(video::probe_encoders, has_display, 10s, 500ms, wait);
   }
 
+  static constexpr auto ANOTHER_CLIENT_STARTING_MSG = "Another client is starting a stream. Try again in a moment.";  ///< Sent while another launch or resume holds the launch slot.
   static constexpr std::string_view EMPTY_PROPERTY_TREE_ERROR_MSG = "Property tree is empty. Probably, control flow got interrupted by an unexpected C++ exception. This is a bug in Sunshine. Moonlight-qt will report Malformed XML (missing root element)."sv;
 
   namespace fs = std::filesystem;
@@ -1470,6 +1471,8 @@ namespace nvhttp {
 
     pt::ptree tree;
     bool revert_display_configuration {false};
+    // Declared before the guard below, so a failed launch reverts the display before it frees the slot.
+    rtsp_stream::launch_reservation_t reservation;
     auto g = util::fail_guard([&]() {
       std::ostringstream data;
 
@@ -1514,37 +1517,6 @@ namespace nvhttp {
     host_audio = util::from_view(get_arg(args, "localAudioPlayMode"));
     auto launch_session = make_launch_session(host_audio, args);
 
-    if (rtsp_stream::session_count() == 0) {
-      // The display should be restored in case something fails as there are no other sessions.
-      revert_display_configuration = true;
-
-      // A virtual display has to exist before the display is configured and encoders are probed.
-      if (const auto error {display_device::prepare_virtual_display(config::video, *launch_session)}) {
-        tree.put("root.<xmlattr>.status_code", 503);
-        tree.put("root.<xmlattr>.status_message", *error);
-        tree.put("root.gamesession", 0);
-
-        return;
-      }
-
-      // We want to prepare display only if there are no active sessions at
-      // the moment. This should be done before probing encoders as it could
-      // change the active displays.
-      display_device::configure_display(config::video, *launch_session);
-
-      // Probe encoders again before streaming to ensure our chosen
-      // encoder matches the active GPU (which could have changed
-      // due to hotplugging, driver crash, primary monitor change,
-      // or any number of other factors).
-      if (probe_encoders_for_stream()) {
-        tree.put("root.<xmlattr>.status_code", 503);
-        tree.put("root.<xmlattr>.status_message", "Failed to initialize video capture/encoding. Is a display connected and turned on?");
-        tree.put("root.gamesession", 0);
-
-        return;
-      }
-    }
-
     auto encryption_mode = net::encryption_mode_for_address(request->remote_endpoint().address());
     if (!launch_session->rtsp_cipher && encryption_mode == config::ENCRYPTION_MODE_MANDATORY) {
       BOOST_LOG(error) << "Rejecting client that cannot comply with mandatory encryption requirement"sv;
@@ -1554,6 +1526,33 @@ namespace nvhttp {
       tree.put("root.gamesession", 0);
 
       return;
+    }
+
+    // Hold the launch slot before touching the display, so another client can't change it while this one connects.
+    reservation = rtsp_stream::reserve_launch();
+    if (!reservation) {
+      tree.put("root.<xmlattr>.status_code", 503);
+      tree.put("root.<xmlattr>.status_message", ANOTHER_CLIENT_STARTING_MSG);
+      tree.put("root.gamesession", 0);
+
+      return;
+    }
+
+    // We want to prepare display only if there are no active sessions at the moment.
+    if (rtsp_stream::session_count() == 0) {
+      // The display should be restored in case something fails as there are no other sessions.
+      revert_display_configuration = true;
+
+      if (const auto prepared {display_device::prepare_stream_display(config::video, *launch_session, probe_encoders_for_stream)}; prepared.error) {
+        tree.put("root.<xmlattr>.status_code", 503);
+        tree.put("root.<xmlattr>.status_message", *prepared.error);
+        tree.put("root.gamesession", 0);
+
+        return;
+      }
+
+      // If the client never starts the stream, don't leave the display configured for it. The app keeps running.
+      launch_session->on_abandoned = display_device::revert_configuration;
     }
 
     if (appid > 0) {
@@ -1579,7 +1578,7 @@ namespace nvhttp {
     );
     tree.put("root.gamesession", 1);
 
-    rtsp_stream::launch_session_raise(launch_session);
+    rtsp_stream::launch_session_raise(std::move(reservation), launch_session);
 
     // Stream was started successfully, we will revert the config when the app or session terminates
     revert_display_configuration = false;
@@ -1629,6 +1628,16 @@ namespace nvhttp {
       return;
     }
 
+    // Hold the launch slot before touching the display, so another client can't change it while this one connects.
+    auto reservation {rtsp_stream::reserve_launch()};
+    if (!reservation) {
+      tree.put("root.resume", 0);
+      tree.put("root.<xmlattr>.status_code", 503);
+      tree.put("root.<xmlattr>.status_message", ANOTHER_CLIENT_STARTING_MSG);
+
+      return;
+    }
+
     // Newer Moonlight clients send localAudioPlayMode on /resume too,
     // so we should use it if it's present in the args and there are
     // no active sessions we could be interfering with.
@@ -1637,34 +1646,6 @@ namespace nvhttp {
       host_audio = util::from_view(get_arg(args, "localAudioPlayMode"));
     }
     const auto launch_session = make_launch_session(host_audio, args);
-
-    if (no_active_sessions) {
-      // A virtual display has to exist before the display is configured and encoders are probed.
-      if (const auto error {display_device::prepare_virtual_display(config::video, *launch_session)}) {
-        tree.put("root.resume", 0);
-        tree.put("root.<xmlattr>.status_code", 503);
-        tree.put("root.<xmlattr>.status_message", *error);
-
-        return;
-      }
-
-      // We want to prepare display only if there are no active sessions at
-      // the moment. This should be done before probing encoders as it could
-      // change the active displays.
-      display_device::configure_display(config::video, *launch_session);
-
-      // Probe encoders again before streaming to ensure our chosen
-      // encoder matches the active GPU (which could have changed
-      // due to hotplugging, driver crash, primary monitor change,
-      // or any number of other factors).
-      if (probe_encoders_for_stream()) {
-        tree.put("root.resume", 0);
-        tree.put("root.<xmlattr>.status_code", 503);
-        tree.put("root.<xmlattr>.status_message", "Failed to initialize video capture/encoding. Is a display connected and turned on?");
-
-        return;
-      }
-    }
 
     auto encryption_mode = net::encryption_mode_for_address(request->remote_endpoint().address());
     if (!launch_session->rtsp_cipher && encryption_mode == config::ENCRYPTION_MODE_MANDATORY) {
@@ -1675,6 +1656,25 @@ namespace nvhttp {
       tree.put("root.gamesession", 0);
 
       return;
+    }
+
+    // We want to prepare display only if there are no active sessions at the moment. Later viewers share the display
+    // at the mode it's at.
+    if (no_active_sessions) {
+      // A failure undoes a virtual display change; a display left as it was stays up.
+      const auto prepared {display_device::prepare_stream_display(config::video, *launch_session, probe_encoders_for_stream)};
+      if (prepared.error) {
+        tree.put("root.resume", 0);
+        tree.put("root.<xmlattr>.status_code", 503);
+        tree.put("root.<xmlattr>.status_message", *prepared.error);
+
+        return;
+      }
+
+      // If the client never starts the stream, don't leave a display this resume created or replaced.
+      if (prepared.changed_virtual_display) {
+        launch_session->on_abandoned = display_device::revert_configuration;
+      }
     }
 
     tree.put("root.<xmlattr>.status_code", 200);
@@ -1689,7 +1689,7 @@ namespace nvhttp {
     );
     tree.put("root.resume", 1);
 
-    rtsp_stream::launch_session_raise(launch_session);
+    rtsp_stream::launch_session_raise(std::move(reservation), launch_session);
   }
 
   /**
