@@ -14,7 +14,9 @@
 
 // standard includes
 #include <optional>
+#include <string>
 #include <unordered_map>
+#include <vector>
 
 // local includes
 #include "config.h"
@@ -79,6 +81,11 @@ namespace proc {
     bool auto_detach;  ///< Whether the process should detach automatically.
     bool wait_all;  ///< Whether Sunshine waits for all child processes.
     std::chrono::seconds exit_timeout;  ///< Exit timeout.
+    /**
+     * @brief macOS: the `capture-apps` list, which replaces the `capture_apps` setting while this app runs. Empty
+     *        captures the whole display; unset uses the setting.
+     */
+    std::optional<std::vector<std::string>> capture_apps;
   };
 
   /**
@@ -144,6 +151,13 @@ namespace proc {
      * @return Name of the most recently launched application.
      */
     std::string get_last_run_app_name();
+    /**
+     * @brief Get the applications whose windows capture shows (macOS).
+     *
+     * @return The running app's `capture-apps` list if it has one, otherwise the `capture_apps` setting. Empty means
+     *         the whole display. Safe to call from the capture thread.
+     */
+    std::vector<std::string> capture_apps() const;
     /**
      * @brief Terminate the launched application process.
      */
