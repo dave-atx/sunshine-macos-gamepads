@@ -133,10 +133,10 @@ Choose it per app in the web UI under **Applications > Edit > Display**, or with
 
 | Display | `display` | What it does |
 |---|---|---|
-| Use the settings | (none) | A virtual display if `virtual_display` is on, otherwise the physical display. |
-| Physical display | `"physical"` | The whole display from `output_name` (Display Id), no virtual display. |
-| Virtual display: the app opens on it | `"virtual"` | Makes the virtual display the main display, with the menu bar and Dock, so the app opens on it. Best for native Mac games, including fullscreen ones. |
-| Virtual display: move these apps onto it | `"virtual-move"` | Moves the `capture-apps` apps' windows onto the virtual display and streams only their windows. For Wine games, which show up as `wine`. |
+| Default | (none) | A virtual display if `virtual_display` is on, otherwise the physical display. |
+| Physical Display: Best for the Desktop | `"physical"` | The whole display from `output_name` (Display Id), no virtual display. |
+| Virtual Display: Best for Mac Games | `"virtual"` | Makes the virtual display the main display, with the menu bar and Dock, so the app opens on it. Best for native Mac games, including fullscreen ones. |
+| Virtual Display: Best for Wine Games | `"virtual-move"` | Moves the `capture-apps` apps' windows onto the virtual display and streams only their windows. For Wine games, which show up as `wine`. |
 
 ```json
 { "name": "Mass Effect 2", "display": "virtual-move", "capture-apps": ["wine"], "detached": ["..."] }
@@ -189,7 +189,7 @@ Info: Virtual display: Removing virtual display 161.
 | Stream audio crackles; the log shows `Lost N ms of audio: ...` | Sunshine's capture stalled for longer than its buffers hold. Heavy swapping is the usual cause (check `sysctl vm.swapusage`): quit memory-heavy apps or restart the Mac. Notification banners can stall the system audio tap too, so turn on Do Not Disturb while streaming. |
 | Moonlight says `Can't start the stream: the Mac is locked` or `...displays are asleep` | `virtual_display` is on and the Mac is locked or its displays are asleep. Unlock it, then start the stream again. |
 | Moonlight says `Can't start the stream: the previous virtual display is still being removed` | The last stream's display is still going away, which takes a few seconds after an unlock. Try again shortly. |
-| The stream shows an empty desktop while the game runs on another screen | The game opened on the main display. Set the app's Display to "Virtual display: the app opens on it" (`"display": "virtual"`), or to "move these apps onto it" with the game's process (Wine games show up as `wine`), check that Accessibility is granted (the log warns once if it isn't), or set the game's monitor from `SUNSHINE_VIRTUAL_DISPLAY_INDEX`. |
+| The stream shows an empty desktop while the game runs on another screen | The game opened on the main display. Set the app's Display to "Virtual Display: Best for Mac Games" (`"display": "virtual"`), or to "Best for Wine Games" with the game's process (Wine games show up as `wine`), check that Accessibility is granted (the log warns once if it isn't), or set the game's monitor from `SUNSHINE_VIRTUAL_DISPLAY_INDEX`. |
 | Controller works but feels laggy | OJD is older than 0.6.1 (`ojd --version`). The 0.6.0 pre-releases add about 11 ms to each frame. Update OJD. |
 
 ## Limits

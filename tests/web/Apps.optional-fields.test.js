@@ -190,4 +190,16 @@ describe('display on macOS', () => {
   ])('badges %j as %s', (app, key) => {
     expect(Apps.methods.displayBadge(app)).toBe(key)
   })
+
+  it.each([
+    ['enabled', true],
+    ['On', true],
+    [' true ', true],
+    ['1', true],
+    ['disabled', false],
+    ['', false],
+    [undefined, false],
+  ])('reads virtual_display %j as %s', (value, expected) => {
+    expect(Apps.methods.isEnabled(value)).toBe(expected)
+  })
 })

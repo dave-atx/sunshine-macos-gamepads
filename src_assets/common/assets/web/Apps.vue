@@ -308,7 +308,9 @@
             <div class="mb-3" v-if="platform === 'macos'">
               <label for="displayMode" class="form-label">{{ $t('apps.display_mode') }}</label>
               <select id="displayMode" class="form-select" aria-describedby="displayModeHelp" v-model="displayMode">
-                <option value="default">{{ $t('apps.display_mode_default') }}</option>
+                <option value="default">
+                  {{ $t(globalVirtualDisplay ? 'apps.display_mode_default_virtual' : 'apps.display_mode_default_physical') }}
+                </option>
                 <option value="physical">{{ $t('apps.display_mode_physical') }}</option>
                 <option value="virtual">{{ $t('apps.display_mode_virtual') }}</option>
                 <option value="virtual-move">{{ $t('apps.display_mode_virtual_move') }}</option>
@@ -318,6 +320,9 @@
                      :placeholder="$t('apps.capture_custom_placeholder')" />
               <div id="displayModeHelp" class="form-text">
                 {{ $t(`apps.display_mode_${displayMode.replace('-', '_')}_desc`) }}
+                <template v-if="displayMode === 'default'">
+                  {{ $t(globalVirtualDisplay ? 'apps.display_mode_default_virtual_desc' : 'apps.display_mode_default_physical_desc') }}
+                </template>
                 <template v-if="displayMode === 'default' && Array.isArray(editForm['capture-apps'])">
                   {{ $t('apps.display_mode_legacy_capture', { apps: editForm['capture-apps'].join(', ') || '[]' }) }}
                 </template>
@@ -757,6 +762,7 @@
         editForm: null,
         editFormError: "",
         displayMode: "default",
+        globalVirtualDisplay: false,
         captureCustom: "",
         detachedCmd: "",
         coverSearching: false,
@@ -855,6 +861,7 @@
         .then(r => r.json())
         .then(r => {
           this.platform = r.platform;
+          this.globalVirtualDisplay = this.isEnabled(r.virtual_display);
           this.version = new SunshineVersion(null, r.version);
         });
 
@@ -1099,6 +1106,14 @@
         this.browseFor('executable', 'file_browser.select_executable', current, (path) => {
           this.editForm.detached[index] = path;
         });
+      },
+      /**
+       * @brief Check whether a boolean setting from sunshine.conf is on, as Sunshine reads it.
+       * @param {string|undefined} value The setting's value; unset is off.
+       * @returns {boolean} True if on.
+       */
+      isEnabled(value) {
+        return ["enabled", "enable", "true", "on", "yes", "1"].includes(String(value ?? "").trim().toLowerCase());
       },
       /**
        * @brief Get the locale key of an application's display badge.
