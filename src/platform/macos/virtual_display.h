@@ -3,7 +3,7 @@
  * @brief Declarations for the macOS helpers Sunshine's virtual display needs.
  *
  * libvirtualdisplay creates and removes the display; these cover what it can't do for the process, and keeping
- * the fork's capture_apps windows on the display.
+ * the windows of an app's capture-apps on the display.
  */
 #pragma once
 

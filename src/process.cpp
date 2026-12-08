@@ -468,23 +468,11 @@ namespace proc {
 
   std::vector<std::string> proc_t::capture_apps() const {
     std::lock_guard lock {running_app_mutex()};
-    if (_app_id <= 0) {
-      return config::video.capture_apps;
+    // Only "virtual-move" streams some apps' windows; everything else streams the whole display.
+    if (_app_id > 0 && _app.display_mode == display_mode_e::virtual_move) {
+      return _app.capture_apps;
     }
-    if (_app.display_mode) {
-      if (*_app.display_mode != display_mode_e::virtual_move) {
-        // The whole display: the physical one, or a virtual one the app opens on.
-        return {};
-      }
-      if (_app.capture_apps && !_app.capture_apps->empty()) {
-        return *_app.capture_apps;
-      }
-      return config::video.capture_apps;
-    }
-    if (_app.capture_apps) {
-      return *_app.capture_apps;
-    }
-    return config::video.capture_apps;
+    return {};
   }
 
   config::video_t proc_t::stream_video_config(int app_id) const {
@@ -907,7 +895,6 @@ namespace proc {
         ctx.wait_all = wait_all.value_or(true);
         ctx.exit_timeout = std::chrono::seconds {exit_timeout.value_or(5)};
         if (capture_apps) {
-          // Present, even empty, replaces the capture_apps setting for this app.
           std::vector<std::string> names;
           for (const auto &[_, name_node] : *capture_apps) {
             if (auto capture_name = parse_env_val(this_env, name_node.get_value<std::string>()); !capture_name.empty()) {

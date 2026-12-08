@@ -110,7 +110,6 @@
       "mpeg2_mode": 0,
       "h263p_mode": 0,
       "capture": "",
-      "capture_apps": "[]",
       "fp16_sdr_gamma_encoded": "disabled",
       "kms_vblank_capture": "disabled",
       "encoder": ""

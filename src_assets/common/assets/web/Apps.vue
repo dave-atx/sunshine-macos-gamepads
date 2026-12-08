@@ -323,9 +323,6 @@
                 <template v-if="displayMode === 'default'">
                   {{ $t(globalVirtualDisplay ? 'apps.display_mode_default_virtual_desc' : 'apps.display_mode_default_physical_desc') }}
                 </template>
-                <template v-if="displayMode === 'default' && Array.isArray(editForm['capture-apps'])">
-                  {{ $t('apps.display_mode_legacy_capture', { apps: editForm['capture-apps'].join(', ') || '[]' }) }}
-                </template>
               </div>
             </div>
             <div class="mb-3">
@@ -704,9 +701,8 @@
   }
 
   /**
-   * Write the display control's state into an application, as its display and capture-apps fields.
-   *
-   * Default leaves capture-apps as it was, so a list set in apps.json before the display field keeps working.
+   * Write the display control's state into an application, as its display and capture-apps fields. Only
+   * virtual-move keeps a capture-apps list.
    *
    * @param {object} app The application's JSON, changed in place.
    * @param {string} displayMode One of default, physical, virtual or virtual-move.
@@ -721,11 +717,13 @@
       }
       app.display = displayMode;
       app["capture-apps"] = names;
-    } else if (displayMode === "physical" || displayMode === "virtual") {
-      app.display = displayMode;
-      delete app["capture-apps"];
     } else {
-      delete app.display;
+      if (displayMode === "physical" || displayMode === "virtual") {
+        app.display = displayMode;
+      } else {
+        delete app.display;
+      }
+      delete app["capture-apps"];
     }
     return null;
   }

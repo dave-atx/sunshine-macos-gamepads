@@ -140,11 +140,11 @@ describe('display on macOS', () => {
     expect(saved()['capture-apps']).toEqual(['Hades', 'com.example.game'])
   })
 
-  it('removes the display field and keeps an apps.json capture list for the default', () => {
-    editAndSave({ name: 'Game', display: 'virtual', 'capture-apps': ['Game'] }, { displayMode: 'default' })
+  it('removes both fields for the default', () => {
+    editAndSave({ name: 'Game', display: 'virtual-move', 'capture-apps': ['Game'] }, { displayMode: 'default' })
 
     expect(saved()).not.toHaveProperty('display')
-    expect(saved()['capture-apps']).toEqual(['Game'])
+    expect(saved()).not.toHaveProperty('capture-apps')
   })
 
   it('round-trips an existing app unchanged', () => {
