@@ -2,7 +2,8 @@
 # Build, sign, notarize and (with --publish) release the fork's macOS app as a DMG.
 #
 #   scripts/release-macos.sh 2026.12.0             build, sign, notarize and staple the DMG; nothing is published
-#   scripts/release-macos.sh 2026.12.0 --publish   upload that DMG as GitHub release v2026.12.0-gamepads
+#   scripts/release-macos.sh 2026.12.0 --publish   upload that DMG as GitHub release v2026.12.0-gamepads, named
+#                                                  Sunshine-gamepads-arm64.dmg there
 #   scripts/release-macos.sh 2026.12.0 --no-notarize   build, sign and check the DMG only (packaging test)
 #
 # Reuses an already configured build directory (BUILD_DIR, default build/; see "Building from source" in the README)
@@ -31,6 +32,9 @@ NOTARY_PROFILE="${NOTARY_PROFILE:-sunshine-gamepads}"
 REPO="${RELEASE_REPO:-dave-atx/sunshine-macos-gamepads}"
 TAG="v${VERSION}-gamepads"
 DMG_NAME="Sunshine-gamepads-${VERSION}-arm64.dmg"
+# The release's own copy has no version in its name, so releases/latest/download/$RELEASE_ASSET always gets the
+# newest; the release title and tag carry the version.
+RELEASE_ASSET="Sunshine-gamepads-arm64.dmg"
 APP="$BUILD_DIR/Sunshine.app"
 
 # --- Preflight: everything that can fail before a long build.
@@ -52,9 +56,11 @@ if [[ $PUBLISH == 1 ]]; then
   NOTES="$(mktemp)"
   awk -v h="^## \\\\[$VERSION\\\\]" '$0 ~ h { on = 1; next } on && /^## \[/ { exit } on' CHANGELOG.fork.md >"$NOTES"
   [[ -s "$NOTES" ]] || die "empty release notes from CHANGELOG.fork.md"
-  gh release create "$TAG" "$DMG" -R "$REPO" --target "$(git rev-parse HEAD)" \
+  STAGE="$(mktemp -d)"
+  cp "$DMG" "$STAGE/$RELEASE_ASSET"
+  gh release create "$TAG" "$STAGE/$RELEASE_ASSET" -R "$REPO" --target "$(git rev-parse HEAD)" \
     --title "Sunshine with macOS gamepads $VERSION" --notes-file "$NOTES"
-  rm -f "$NOTES"
+  rm -rf "$NOTES" "$STAGE"
   exit 0
 fi
 
