@@ -1714,6 +1714,12 @@ namespace video {
     }
   }
 
+  void include_virtual_display(std::vector<std::string> &display_names, const std::optional<std::string> &virtual_display) {
+    if (virtual_display && std::ranges::find(display_names, *virtual_display) == display_names.end()) {
+      display_names.emplace_back(*virtual_display);
+    }
+  }
+
   /**
    * @brief Update the list of display names before or during a stream.
    * @details This will attempt to keep `current_display_index` pointing at the same display.
@@ -1721,12 +1727,6 @@ namespace video {
    * @param display_names The list of display names to repopulate.
    * @param current_display_index The current display index or -1 if not yet known.
    */
-  void include_virtual_display(std::vector<std::string> &display_names, const std::optional<std::string> &virtual_display) {
-    if (virtual_display && std::ranges::find(display_names, *virtual_display) == display_names.end()) {
-      display_names.emplace_back(*virtual_display);
-    }
-  }
-
   void refresh_displays(platf::mem_type_e dev_type, std::vector<std::string> &display_names, int &current_display_index) {
     // It is possible that the output name may be empty even if it wasn't before (device disconnected) or vice-versa
     const auto output_name {display_device::map_output_name(config::video.output_name)};
