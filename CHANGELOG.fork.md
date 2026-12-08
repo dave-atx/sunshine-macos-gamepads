@@ -3,7 +3,7 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
-## [2026.12.5] — unreleased
+## [2026.12.5] — 2026-12-07
 
 Adds [SunshineStream/Sunshine#6249](https://github.com/SunshineStream/Sunshine/pull/6249), and the virtual display
 lifecycle fixes from the review of
