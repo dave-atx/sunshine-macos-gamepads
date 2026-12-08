@@ -504,7 +504,7 @@
     "vk_quality_speed": "speed -- prefer speed",
     "vk_quality_balanced": "balanced -- balanced (default)",
     "vk_quality_quality": "quality -- prefer quality",
-    "virtual_display": "Stream a virtual display by default (macOS)",
+    "virtual_display": "Stream a virtual display by default",
     "virtual_display_desc": "For apps whose Display is Default: create a display at the client's resolution and frame rate when a stream starts, stream it instead of a physical display, and remove it when the stream ends. Your desktop stays where it is. Each app can choose its own display under Applications > Edit > Display. Display Id is ignored while a virtual display is up. Streams can't start while the Mac is locked.",
     "virtual_sink": "Virtual Sink",
     "virtual_sink_desc": "Manually specify a virtual audio device to use. If unset, the device is chosen automatically. We strongly recommend leaving this field blank to use automatic device selection!",
