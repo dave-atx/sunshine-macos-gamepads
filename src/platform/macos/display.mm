@@ -25,7 +25,9 @@
 #include "src/platform/macos/misc.h"
 #import "src/platform/macos/sc_capture.h"
 #include "src/platform/macos/sc_capture_loop.h"
+#include "src/platform/macos/virtual_display.h"
 #include "src/platform/macos/vt_encoder.h"
+#include "src/process.h"
 #include "src/utility.h"
 
 // Avoid conflict between AVFoundation and libavutil both defining AVMediaType
@@ -554,6 +556,15 @@ namespace platf {
         display->display_id = display_id;
         display->display_power_guard = std::move(display_power_guard);
         display->sc_capture = [[SCCapture alloc] initWithDisplay:display_id frameRate:config.framerate];
+        // The running app's capture-apps list, for "display": "virtual-move".
+        if (const auto capture_apps {proc::proc.capture_apps()}; display->sc_capture && !capture_apps.empty()) {
+          NSMutableArray<NSString *> *names = [NSMutableArray array];
+          for (const auto &name : capture_apps) {
+            [names addObject:[NSString stringWithUTF8String:name.c_str()]];
+          }
+          display->sc_capture.captureApplicationNames = names;
+          display->sc_capture.keepApplicationWindowsOnDisplay = display_device::virtual_display_name() == std::to_string(display_id);
+        }
 
         if (display->sc_capture) {
           display->width = display->sc_capture.frameWidth;

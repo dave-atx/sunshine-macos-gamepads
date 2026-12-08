@@ -65,6 +65,23 @@ API_AVAILABLE(macos(14.0))
 @property (nonatomic, assign) int frameHeight;
 
 /**
+ * @brief When non-empty, capture only windows of applications whose name or bundle id is in this list
+ *        (case-insensitive) instead of the whole display. The desktop, Dock, notifications, the lock
+ *        screen and other apps' windows are then left out. Checked again every 2 s, so apps started
+ *        after the stream are picked up.
+ */
+@property (nonatomic, copy) NSArray<NSString *> *captureApplicationNames;
+/**
+ * @brief Keep the windows of the captureApplicationNames apps on the captured display: every 2 s, a window
+ *        not wholly on it is moved onto it (centered if it fits). Set when Sunshine captures its own virtual display,
+ *        since apps without a monitor setting open on the main display.
+ */
+@property (nonatomic, assign) BOOL keepApplicationWindowsOnDisplay;
+/**
+ * @brief Description of what the current content filter selects, to skip no-op filter updates.
+ */
+@property (nonatomic, copy) NSString *filterSignature;
+/**
  * @brief Content filter selecting the captured display.
  */
 @property (nonatomic, strong) SCContentFilter *contentFilter;
@@ -198,5 +215,16 @@ API_AVAILABLE(macos(14.0))
  * @param stream Stream the check was scheduled for.
  */
 - (void)excludePrivacyIndicatorFromStream:(SCStream *)stream;
+
+/**
+ * @brief Every 2 s while `stream` is the active stream, rebuild the captureApplicationNames filter and apply it
+ *        when it selects something different, and with keepApplicationWindowsOnDisplay, move those apps'
+ *        windows onto the display.
+ *
+ * Stops once capture is stopping or `stream` is no longer the active stream.
+ *
+ * @param stream Stream to refresh the filter of.
+ */
+- (void)scheduleFilterRefreshForStream:(SCStream *)stream;
 
 @end

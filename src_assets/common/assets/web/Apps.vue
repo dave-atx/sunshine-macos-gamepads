@@ -72,6 +72,8 @@
                 <span v-if="app['prep-cmd'] && app['prep-cmd'].length" class="badge app-flag-badge">{{ $t('apps.badge_app_prep') }}</span>
                 <span v-if="app['exclude-global-prep-cmd']" class="badge app-flag-badge">{{ $t('apps.badge_no_global_prep') }}</span>
                 <span v-if="app['auto-detach']" class="badge app-flag-badge">{{ $t('apps.badge_auto_detach') }}</span>
+                <span v-if="platform === 'macos' && displayBadge(app)" class="badge app-flag-badge"
+                      :title="(app['capture-apps'] || []).join(', ')">{{ $t(displayBadge(app)) }}</span>
               </div>
             </div>
           </div>
@@ -302,6 +304,27 @@
                      v-model="editForm['exit-timeout']" min="0" placeholder="5" />
               <div id="exitTimeoutHelp" class="form-text">{{ $t('apps.exit_timeout_desc') }}</div>
             </div>
+            <!-- display -->
+            <div class="mb-3" v-if="platform === 'macos'">
+              <label for="displayMode" class="form-label">{{ $t('apps.display_mode') }}</label>
+              <select id="displayMode" class="form-select" aria-describedby="displayModeHelp" v-model="displayMode">
+                <option value="default">
+                  {{ $t(globalVirtualDisplay ? 'apps.display_mode_default_virtual' : 'apps.display_mode_default_physical') }}
+                </option>
+                <option value="physical">{{ $t('apps.display_mode_physical') }}</option>
+                <option value="virtual">{{ $t('apps.display_mode_virtual') }}</option>
+                <option value="virtual-move">{{ $t('apps.display_mode_virtual_move') }}</option>
+              </select>
+              <input v-if="displayMode === 'virtual-move'" type="text" class="form-control monospace mt-2"
+                     id="captureCustom" aria-describedby="displayModeHelp" v-model="captureCustom"
+                     :placeholder="$t('apps.capture_custom_placeholder')" />
+              <div id="displayModeHelp" class="form-text">
+                {{ $t(`apps.display_mode_${displayMode.replace('-', '_')}_desc`) }}
+                <template v-if="displayMode === 'default'">
+                  {{ $t(globalVirtualDisplay ? 'apps.display_mode_default_virtual_desc' : 'apps.display_mode_default_physical_desc') }}
+                </template>
+              </div>
+            </div>
             <div class="mb-3">
               <label for="appImagePath" class="form-label">{{ $t('apps.image') }}</label>
               <div class="input-group">
@@ -371,6 +394,14 @@
                 <tr>
                   <td style="font-family: monospace">SUNSHINE_CLIENT_AUDIO_CONFIGURATION</td>
                   <td>{{ $t('apps.env_client_audio_config') }}</td>
+                </tr>
+                <tr v-if="platform === 'macos'">
+                  <td style="font-family: monospace">SUNSHINE_VIRTUAL_DISPLAY_ID</td>
+                  <td>{{ $t('apps.env_virtual_display_id') }}</td>
+                </tr>
+                <tr v-if="platform === 'macos'">
+                  <td style="font-family: monospace">SUNSHINE_VIRTUAL_DISPLAY_INDEX</td>
+                  <td>{{ $t('apps.env_virtual_display_index') }}</td>
                 </tr>
               </table>
               <div class="form-text" v-if="platform === 'windows'"><b>{{ $t('apps.env_qres_example') }}</b>
@@ -654,6 +685,49 @@
         }).filter(Boolean));
   }
 
+  /**
+   * Choose the display control's state for an application.
+   *
+   * @param {object} app The application's JSON.
+   * @returns {{displayMode: string, captureCustom: string}} The control's mode and, for virtual-move, its app list.
+   */
+  function displayStateFor(app) {
+    const mode = ["physical", "virtual", "virtual-move"].includes(app.display) ? app.display : "default";
+    const captureApps = Array.isArray(app["capture-apps"]) ? app["capture-apps"] : [];
+    return {
+      displayMode: mode,
+      captureCustom: mode === "virtual-move" && captureApps.length ? captureApps.join(", ") : "wine",
+    };
+  }
+
+  /**
+   * Write the display control's state into an application, as its display and capture-apps fields. Only
+   * virtual-move keeps a capture-apps list.
+   *
+   * @param {object} app The application's JSON, changed in place.
+   * @param {string} displayMode One of default, physical, virtual or virtual-move.
+   * @param {string} captureCustom Comma-separated application names or bundle ids, for virtual-move.
+   * @returns {string|null} A locale key describing why the state can't be saved, or null.
+   */
+  function applyDisplayState(app, displayMode, captureCustom) {
+    if (displayMode === "virtual-move") {
+      const names = String(captureCustom ?? "").split(",").map(name => name.trim()).filter(Boolean);
+      if (!names.length) {
+        return "apps.capture_custom_empty";
+      }
+      app.display = displayMode;
+      app["capture-apps"] = names;
+    } else {
+      if (displayMode === "physical" || displayMode === "virtual") {
+        app.display = displayMode;
+      } else {
+        delete app.display;
+      }
+      delete app["capture-apps"];
+    }
+    return null;
+  }
+
   export default {
     components: {
       Navbar,
@@ -685,6 +759,9 @@
         apps: [],
         editForm: null,
         editFormError: "",
+        displayMode: "default",
+        globalVirtualDisplay: false,
+        captureCustom: "",
         detachedCmd: "",
         coverSearching: false,
         coverFinderBusy: false,
@@ -782,6 +859,7 @@
         .then(r => r.json())
         .then(r => {
           this.platform = r.platform;
+          this.globalVirtualDisplay = this.isEnabled(r.virtual_display);
           this.version = new SunshineVersion(null, r.version);
         });
 
@@ -807,6 +885,7 @@
           "working-dir": "",
           "image-path": ""
         };
+        Object.assign(this, displayStateFor({}));
         this.editFormError = "";
         this.openEditModal();
       },
@@ -833,6 +912,7 @@
         for (const [key, value] of Object.entries(defaults)) {
           this.editForm[key] ??= value;
         }
+        Object.assign(this, displayStateFor(this.editForm));
         this.editFormError = "";
         this.openEditModal();
       },
@@ -1025,8 +1105,37 @@
           this.editForm.detached[index] = path;
         });
       },
+      /**
+       * @brief Check whether a boolean setting from sunshine.conf is on, as Sunshine reads it.
+       * @param {string|undefined} value The setting's value; unset is off.
+       * @returns {boolean} True if on.
+       */
+      isEnabled(value) {
+        return ["enabled", "enable", "true", "on", "yes", "1"].includes(String(value ?? "").trim().toLowerCase());
+      },
+      /**
+       * @brief Get the locale key of an application's display badge.
+       * @param {object} app The application's JSON.
+       * @returns {string|null} The key, or null for an application that follows the settings.
+       */
+      displayBadge(app) {
+        return {
+          physical: "apps.badge_display_physical",
+          virtual: "apps.badge_display_virtual",
+          "virtual-move": "apps.badge_display_virtual_move",
+        }[app.display] ?? null;
+      },
       save() {
         this.editFormError = "";
+        if (this.platform === 'macos') {
+          const error = applyDisplayState(this.editForm, this.displayMode, this.captureCustom);
+          if (error) {
+            this.editFormError = this.$t(error);
+            const modalBody = this.$refs.editModal.querySelector('.modal-body');
+            if (modalBody) modalBody.scrollTop = 0;
+            return;
+          }
+        }
         const currentImagePath = this.editForm["image-path"] == null ? "" : String(this.editForm["image-path"]).trim();
         this.editForm["image-path"] = currentImagePath.replaceAll('"', '');
 

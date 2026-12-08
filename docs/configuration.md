@@ -1153,10 +1153,28 @@ consent prompt for directory ACLs, so the Web UI shows setup steps for correctin
             **macOS only.** When a stream starts, create a virtual display at the client's resolution and frame
             rate and stream it instead of a physical display; remove it when the stream ends (or, with an app still
             running, when the app quits). The display is added next to your others, so your desktop, Dock and menu
-            bar stay where they are. [output_name](#output_name) and the `dd_` options are ignored while it is up.
+            bar stay where they are. [output_name](#output_name) and the `dd_` options are ignored while it is up,
+            except that [dd_configuration_option](#dd_configuration_option) `ensure_primary` makes it the main
+            display, with the menu bar and Dock, until the stream ends.
 
-            Apps open on the main display unless they let you pick a monitor, so you may need to move an app's
-            window onto the virtual display. For games with a monitor setting, app commands get
+            This setting is the default for apps that don't choose a display. An app can choose with `display` in
+            `apps.json`, or under **Applications > Edit > Display** in the web UI:
+
+            - `"physical"` (Physical Display: Best for the Desktop): the whole physical display, without a virtual
+              one.
+            - `"virtual"` (Virtual Display: Best for Mac Games): a virtual display made the main display, so the app
+              opens on it. Works with fullscreen games. The displays are put back when the stream ends, and macOS
+              puts them back if Sunshine quits.
+            - `"virtual-move"` (Virtual Display: Best for Wine Games): a virtual display next to the others. The
+              windows of the apps listed in `capture-apps` (names or bundle ids) are moved onto it and are all it
+              shows. Wine games show up as `wine`.
+
+            For example: `{ "name": "Mass Effect 2", "display": "virtual-move", "capture-apps": ["wine"] }`.
+
+            Apps open on the main display unless they let you pick a monitor. With `"virtual-move"`, Sunshine
+            checks every 2 seconds and moves the listed apps' windows onto the virtual display: centered if they fit,
+            otherwise into its top-left corner (this needs the Accessibility permission, which mouse and keyboard
+            input already use). For games with a monitor setting, app commands get
             `SUNSHINE_VIRTUAL_DISPLAY_ID` (the CoreGraphics display id) and `SUNSHINE_VIRTUAL_DISPLAY_INDEX` (its
             index with the main display first and the others in CoreGraphics' order, which is how Wine numbers
             monitors).
