@@ -6,7 +6,7 @@ history is in [docs/changelog.md](docs/changelog.md).
 ## [2026.12.7] — 2026-12-08
 
 Choose per app whether a stream uses the physical display or a virtual one, and how the game gets onto it. Rebased
-on upstream Sunshine `master` as of 2026-12-07 (`dd2d240c`, with #6249 merged), plus the fixes going upstream in
+on upstream Sunshine `master` as of 2026-12-07 (`dd2d240c`, with [SunshineStream/Sunshine#6249](https://github.com/SunshineStream/Sunshine/pull/6249) merged), plus the fixes going upstream in
 [SunshineStream/Sunshine#6252](https://github.com/SunshineStream/Sunshine/pull/6252) and
 [SunshineStream/Sunshine#6253](https://github.com/SunshineStream/Sunshine/pull/6253). Tested on macOS 27.2 (Apple
 silicon) with the unit tests, and streaming LIMBO+ (`"virtual"`) and Mass Effect Legendary Edition through Wine
