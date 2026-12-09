@@ -3,7 +3,14 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
-## [2026.12.7] — unreleased
+## [2026.12.7] — 2026-12-08
+
+Choose per app whether a stream uses the physical display or a virtual one, and how the game gets onto it. Rebased
+on upstream Sunshine `master` as of 2026-12-07 (`dd2d240c`, with #6249 merged), plus the fixes going upstream in
+[SunshineStream/Sunshine#6252](https://github.com/SunshineStream/Sunshine/pull/6252) and
+[SunshineStream/Sunshine#6253](https://github.com/SunshineStream/Sunshine/pull/6253). Tested on macOS 27.2 (Apple
+silicon) with the unit tests, and streaming LIMBO+ (`"virtual"`) and Mass Effect Legendary Edition through Wine
+(`"virtual-move"`) to Moonlight, switching between them.
 
 ### Added
 
@@ -28,10 +35,11 @@ history is in [docs/changelog.md](docs/changelog.md).
   a forced shutdown when the client disconnects, and that shutdown now restores the display settings too, the same
   as the one on quit (SunshineStream/Sunshine#6246).
 - **Stream notifications name the app being streamed.** They kept naming the first app streamed since Sunshine
-  started.
+  started ([SunshineStream/Sunshine#6253](https://github.com/SunshineStream/Sunshine/pull/6253)).
 - **A stream that fails to start no longer takes Sunshine down.** A new session could be stopped as timed out
   before Moonlight connected, and Sunshine then waited 10 seconds for its first ping, which the hang check treats as
-  stuck and shuts Sunshine down ("Hang detected!").
+  stuck and shuts Sunshine down ("Hang detected!")
+  ([SunshineStream/Sunshine#6252](https://github.com/SunshineStream/Sunshine/pull/6252)).
 
 ### Removed
 
