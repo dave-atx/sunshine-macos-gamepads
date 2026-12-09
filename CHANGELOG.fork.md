@@ -29,6 +29,9 @@ history is in [docs/changelog.md](docs/changelog.md).
   as the one on quit (SunshineStream/Sunshine#6246).
 - **Stream notifications name the app being streamed.** They kept naming the first app streamed since Sunshine
   started.
+- **A stream that fails to start no longer takes Sunshine down.** A new session could be stopped as timed out
+  before Moonlight connected, and Sunshine then waited 10 seconds for its first ping, which the hang check treats as
+  stuck and shuts Sunshine down ("Hang detected!").
 
 ### Removed
 
