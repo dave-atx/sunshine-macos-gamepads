@@ -2249,17 +2249,13 @@ namespace stream {
     constexpr auto stop_check_interval = 100ms;
     const auto deadline = std::chrono::steady_clock::now() + timeout;
 
-    while (!session->shutdown_event->peek()) {
-      const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
-      if (remaining <= 0ms) {
-        break;
-      }
+    const auto remaining = [&deadline]() {
+      return std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
+    };
 
-      auto msg_opt = messages->pop(std::min<std::chrono::milliseconds>(remaining, stop_check_interval));
+    while (!session->shutdown_event->peek() && messages->running() && remaining() > 0ms) {
+      auto msg_opt = messages->pop(std::clamp<std::chrono::milliseconds>(remaining(), 0ms, stop_check_interval));
       if (!msg_opt) {
-        if (!messages->running()) {
-          break;
-        }
         continue;
       }
 
