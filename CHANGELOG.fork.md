@@ -3,6 +3,19 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
+## [2026.12.8] — 2026-12-17
+
+Rebased on upstream Sunshine `master` as of 2026-12-17 (`30662b32`), which now includes
+[SunshineStream/Sunshine#6253](https://github.com/SunshineStream/Sunshine/pull/6253), plus the review fixes for
+[SunshineStream/Sunshine#6246](https://github.com/SunshineStream/Sunshine/pull/6246) and
+[SunshineStream/Sunshine#6252](https://github.com/SunshineStream/Sunshine/pull/6252).
+
+### Fixed
+
+- **Quitting Sunshine while it's still starting up no longer risks a crash during the display restore.** A forced
+  shutdown that began restoring the display could use settings Sunshine had already cleaned up; Sunshine now waits
+  for that restore to finish before it exits.
+
 ## [2026.12.7] — 2026-12-08
 
 Choose per app whether a stream uses the physical display or a virtual one, and how the game gets onto it. Rebased
