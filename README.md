@@ -149,6 +149,8 @@ Apps without `display` follow **Configuration > Audio/Video > Stream a virtual d
 (`virtual_display`). It's off unless you turn it on, so they stream the physical display, as upstream Sunshine does.
 With it on, they get a virtual display that isn't made main.
 
+If the virtual display goes away during a stream, the stream ends. Sunshine doesn't switch it to a physical screen.
+
 Restart Sunshine after changing these. The log then shows, for each stream:
 
 ```

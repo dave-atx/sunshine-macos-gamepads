@@ -168,6 +168,7 @@ namespace display_device {
       std::mutex mutex {};
       std::shared_ptr<vdd::DisplayBackend> backend {};  ///< The platform's backend; nullptr where there is none.
       bool made {false};  ///< Whether getting the backend was tried.
+      bool wanted {false};  ///< Whether the last launch or resume to prepare the display asked for a virtual one.
       std::shared_ptr<vdd::DisplayLease> lease {};  ///< Sunshine's display, while it holds one. Shared with a setup in progress.
       std::shared_ptr<virtual_display_setup_t> setup {};  ///< The acquire or change_mode in progress, if any.
       std::condition_variable setup_done {};  ///< Notified when a setup returns.
@@ -1213,10 +1214,13 @@ namespace display_device {
     if (!video_config.virtual_display) {
       // Turned off since the last stream: don't leave one behind.
       release_virtual_display();
+      std::lock_guard lock {VD_DATA.mutex};
+      VD_DATA.wanted = false;
       return std::nullopt;
     }
 
     std::unique_lock lock {VD_DATA.mutex};
+    VD_DATA.wanted = true;
     // Streaming the configured display instead would show the client a desktop it didn't ask for.
     auto *const backend {display_backend_unlocked()};
     if (!backend) {
@@ -1300,6 +1304,11 @@ namespace display_device {
       VD_DATA.lease = std::move(setup->acquired);
     }
     if (setup->status == vdd::BackendStatus::Success) {
+      if (!VD_DATA.lease || VD_DATA.lease->display().target.name.empty()) {
+        // Closing the app releases the display, even while a resume is changing its mode.
+        BOOST_LOG(error) << "The virtual display was removed while it was being set up";
+        return "Can't start the stream: the virtual display was removed while it was being set up. Try again.";
+      }
       log_virtual_display(*VD_DATA.lease);
       return std::nullopt;
     }
@@ -1359,7 +1368,7 @@ namespace display_device {
 
   bool virtual_display_lost() {
     std::lock_guard lock {VD_DATA.mutex};
-    return VD_DATA.lease && VD_DATA.lease->display().target.name.empty();
+    return VD_DATA.wanted && (!VD_DATA.lease || VD_DATA.lease->display().target.name.empty());
   }
 
   bool virtual_display_removal_pending() {
@@ -1546,6 +1555,7 @@ namespace display_device {
     VD_DATA.lease.reset();
     VD_DATA.backend = std::move(backend);
     VD_DATA.made = true;
+    VD_DATA.wanted = false;
     VD_DATA.setup_timeout = VIRTUAL_DISPLAY_SETUP_TIMEOUT;
   }
 

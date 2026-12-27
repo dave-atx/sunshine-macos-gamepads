@@ -144,9 +144,9 @@ namespace display_device {
   [[nodiscard]] std::optional<std::string> virtual_display_name();
 
   /**
-   * @brief Check whether the stream's virtual display is gone while Sunshine still holds it, e.g. because macOS
-   *        or another app disabled it. Capture must stop instead of falling back to another display.
-   * @return True if a virtual display is held but no longer up.
+   * @brief Check whether the stream's virtual display is gone: macOS or another app disabled it, or Sunshine released
+   *        it because the app closed. Capture must stop instead of falling back to another display.
+   * @return True if the last launch or resume to prepare the display asked for a virtual one, and none is up.
    */
   [[nodiscard]] bool virtual_display_lost();
 
