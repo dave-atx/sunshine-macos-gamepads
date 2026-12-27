@@ -3,6 +3,26 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
+## [Unreleased]
+
+Rebased on upstream Sunshine `master` as of 2026-12-27 (`a8168c25`), plus the latest review fixes for
+[SunshineStream/Sunshine#6246](https://github.com/SunshineStream/Sunshine/pull/6246) and
+[SunshineStream/Sunshine#6252](https://github.com/SunshineStream/Sunshine/pull/6252), and fixes for the problems
+found in this fork's virtual display code in the review of
+[SunshineStream/Sunshine#6392](https://github.com/SunshineStream/Sunshine/pull/6392).
+
+### Fixed
+
+- **A stream of a virtual display never switches to a physical one when the virtual display is released.** If closing
+  the app released the display just as capture started or restarted, the client could be shown your real screen. The
+  stream now ends instead.
+- **A client that gave up connecting no longer takes the next client's display down.** Undoing its display changes
+  could run after the next launch had set its own display up; the next launch is now told to try again until it's done.
+- **Launches no longer get stuck on "Another client is starting a stream".** The timeout for a client that never
+  connects could be cancelled by the client before it.
+- **Closing an app while a resume changes the virtual display's mode no longer crashes Sunshine.** The resume is
+  refused with a message instead.
+
 ## [2026.12.8] — 2026-12-17
 
 Rebased on upstream Sunshine `master` as of 2026-12-17 (`30662b32`), which now includes
