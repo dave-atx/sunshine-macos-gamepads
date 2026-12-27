@@ -170,6 +170,14 @@ namespace lifetime {
     restore_display();
   }
 
+  void retire_forced_shutdown_cleanup(thread_pool_util::ThreadPool &pool) {
+    if (pool.running()) {
+      pool.stop();
+      pool.join();
+    }
+    set_forced_shutdown_cleanup({});
+  }
+
   char **get_argv() {
     return argv;
   }
