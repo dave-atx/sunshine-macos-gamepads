@@ -3,13 +3,14 @@
 Changes in this fork, relative to upstream [Sunshine](https://github.com/SunshineStream/Sunshine). Upstream's own
 history is in [docs/changelog.md](docs/changelog.md).
 
-## [Unreleased]
+## [2026.12.9] — 2026-12-27
 
 Rebased on upstream Sunshine `master` as of 2026-12-27 (`a8168c25`), plus the latest review fixes for
 [SunshineStream/Sunshine#6246](https://github.com/SunshineStream/Sunshine/pull/6246) and
 [SunshineStream/Sunshine#6252](https://github.com/SunshineStream/Sunshine/pull/6252), and fixes for the problems
 found in this fork's virtual display code in the review of
-[SunshineStream/Sunshine#6392](https://github.com/SunshineStream/Sunshine/pull/6392).
+[SunshineStream/Sunshine#6392](https://github.com/SunshineStream/Sunshine/pull/6392). Includes the changes from 2026.12.8, which
+wasn't published. Tested on macOS 27.3 (Apple silicon) with the unit tests.
 
 ### Added
 
@@ -29,16 +30,6 @@ found in this fork's virtual display code in the review of
   connects could be cancelled by the client before it.
 - **Closing an app while a resume changes the virtual display's mode no longer crashes Sunshine.** The resume is
   refused with a message instead.
-
-## [2026.12.8] — 2026-12-17
-
-Rebased on upstream Sunshine `master` as of 2026-12-17 (`30662b32`), which now includes
-[SunshineStream/Sunshine#6253](https://github.com/SunshineStream/Sunshine/pull/6253), plus the review fixes for
-[SunshineStream/Sunshine#6246](https://github.com/SunshineStream/Sunshine/pull/6246) and
-[SunshineStream/Sunshine#6252](https://github.com/SunshineStream/Sunshine/pull/6252).
-
-### Fixed
-
 - **Quitting Sunshine while it's still starting up no longer risks a crash during the display restore.** A forced
   shutdown that began restoring the display could use settings Sunshine had already cleaned up; Sunshine now waits
   for that restore to finish before it exits.
