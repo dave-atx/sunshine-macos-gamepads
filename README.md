@@ -57,6 +57,7 @@ Download the latest
 (Apple silicon, signed and notarized; older versions are on the
 [releases](https://github.com/dave-atx/sunshine-macos-gamepads/releases) page) and drag
 **Sunshine.app** into Applications, or build it as described in [Building from source](#building-from-source).
+**Check for Updates** in the tray menu and the web UI's home page tell you when there's a newer release here.
 
 ### 1. Install OpenJoystickDriver
 

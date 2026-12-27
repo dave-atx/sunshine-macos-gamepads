@@ -49,13 +49,16 @@ namespace updates {
     using version_t = std::array<unsigned, 3>;  ///< Numeric components of a Sunshine release.
 
     /**
-     * @brief Accept only three numeric version components and an optional v prefix.
+     * @brief Accept only three numeric version components, an optional v prefix and this fork's tag suffix.
      * @param text Local build version or remote release tag.
      * @return Parsed version or no value for development builds and invalid tags.
      */
     std::optional<version_t> parse_version(std::string_view text) {
       if (text.starts_with('v')) {
         text.remove_prefix(1);
+      }
+      if (text.ends_with(release_tag_suffix)) {
+        text.remove_suffix(release_tag_suffix.size());
       }
       if (text.empty()) {
         return std::nullopt;

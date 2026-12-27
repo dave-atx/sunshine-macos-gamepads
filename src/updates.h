@@ -16,6 +16,10 @@
 #include <thread>
 
 namespace updates {
+  constexpr std::string_view releases_api = "https://api.github.com/repos/dave-atx/sunshine-macos-gamepads/releases";  ///< This fork's releases. Upstream's would replace it with a build without its changes.
+  constexpr std::string_view releases_page = "https://github.com/dave-atx/sunshine-macos-gamepads/releases/tag/";  ///< Release notes, followed by a tag.
+  constexpr std::string_view release_tag_suffix = "-gamepads";  ///< Ends this fork's release tags, e.g. v2026.12.8-gamepads.
+
   /**
    * @brief A release check outcome for this Sunshine process.
    */

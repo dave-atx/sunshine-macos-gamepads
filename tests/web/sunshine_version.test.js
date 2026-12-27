@@ -29,6 +29,15 @@ describe('SunshineVersion', () => {
     expect(version.versionTag).toBeNull()
   })
 
+  it("compares this fork's release tags by version", () => {
+    const release = new SunshineVersion({ name: 'Release', tag_name: 'v2026.12.8-gamepads' })
+
+    expect(release.version).toBe('v2026.12.8-gamepads')
+    expect(release.versionParts).toEqual([2026, 12, 8])
+    expect(release.isGreater('2026.12.7')).toBe(true)
+    expect(release.isGreater('2026.12.8')).toBe(false)
+  })
+
   it('requires either release metadata or a version string', () => {
     expect(() => new SunshineVersion()).toThrow('Either release or version must be provided')
   })

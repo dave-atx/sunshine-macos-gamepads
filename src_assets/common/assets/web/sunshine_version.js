@@ -1,3 +1,9 @@
+/** @brief This fork's releases. Upstream's would replace it with a build without its changes. */
+export const RELEASES_API = "https://api.github.com/repos/dave-atx/sunshine-macos-gamepads/releases";
+
+/** @brief Ends this fork's release tags, e.g. v2026.12.8-gamepads. */
+const RELEASE_TAG_SUFFIX = "-gamepads";
+
 /**
  * @brief Parsed Sunshine release version and comparison helpers.
  */
@@ -41,6 +47,9 @@ class SunshineVersion {
     let v = version;
     if (v.startsWith("v")) {
       v = v.substring(1);
+    }
+    if (v.endsWith(RELEASE_TAG_SUFFIX)) {
+      v = v.slice(0, -RELEASE_TAG_SUFFIX.length);
     }
     return v.split('.').map(Number);
   }

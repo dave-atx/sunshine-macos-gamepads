@@ -9,6 +9,7 @@ vi.mock('../../src_assets/common/assets/web/ResourceCard.vue', () => ({
 }))
 
 import Home from '../../src_assets/common/assets/web/Home.vue'
+import { RELEASES_API } from '../../src_assets/common/assets/web/sunshine_version.js'
 
 async function mountHome(platform, {
   controller,
@@ -18,6 +19,8 @@ async function mountHome(platform, {
   serviceAvailable = true,
   gamepadDriver = 'virtualhid',
   permissions = [],
+  latestTag = 'v2026.927.1200-gamepads',
+  releases = [{ tag_name: 'v2026.927.1200-gamepads', prerelease: true }],
 } = {}) {
   vi.stubGlobal('fetch', vi.fn(async url => {
     if (url === './api/config') {
@@ -40,11 +43,11 @@ async function mountHome(platform, {
     if (url === './api/logs') {
       return { text: async () => '' }
     }
-    if (url === 'https://api.github.com/repos/SunshineStream/Sunshine/releases/latest') {
-      return { json: async () => ({ tag_name: 'v2026.927.1200' }) }
+    if (url === `${RELEASES_API}/latest`) {
+      return { json: async () => ({ tag_name: latestTag, name: latestTag, html_url: 'https://example.com/release', body: 'Notes' }) }
     }
-    if (url === 'https://api.github.com/repos/SunshineStream/Sunshine/releases') {
-      return { json: async () => [{ tag_name: 'v2026.927.1200', prerelease: true }] }
+    if (url === RELEASES_API) {
+      return { json: async () => releases }
     }
     throw new Error(`Unexpected fetch: ${url}`)
   }))
@@ -61,6 +64,25 @@ async function mountHome(platform, {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+describe("this fork's release check", () => {
+  it('offers a newer release', async () => {
+    const wrapper = await mountHome('macos', { latestTag: 'v2026.927.1201-gamepads' })
+
+    expect(wrapper.text()).toContain('index.new_stable')
+    expect(wrapper.text()).toContain('v2026.927.1201-gamepads')
+    expect(wrapper.text()).not.toContain('index.version_latest')
+    wrapper.unmount()
+  })
+
+  it('still checks the broker when there are no pre-releases', async () => {
+    const wrapper = await mountHome('macos', { notifyPreReleases: 'enabled', releases: [] })
+
+    expect(wrapper.text()).toContain('index.version_latest')
+    expect(fetch).toHaveBeenCalledWith('./api/virtual-input/status')
+    wrapper.unmount()
+  })
 })
 
 describe('development broker home notice', () => {

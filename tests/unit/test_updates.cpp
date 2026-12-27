@@ -64,6 +64,23 @@ TEST(UpdateCheck, AnnouncesEachNewVersionOncePerSession) {
 }
 
 /**
+ * @brief This fork's release tags are compared by version, and kept whole for the notice, command and release link.
+ */
+TEST(UpdateCheck, AcceptsForkReleaseTags) {
+  constexpr auto release = R"({"tag_name":"v2026.12.8-gamepads","prerelease":false,"draft":false})";
+  updates::monitor_t monitor;
+  EXPECT_EQ(monitor.evaluate("2026.12.8", release).status, status_e::current);
+  EXPECT_EQ(monitor.evaluate("2026.12.9", release).status, status_e::current);
+  const auto result = monitor.evaluate("2026.12.7", release);
+  EXPECT_EQ(result.status, status_e::available);
+  EXPECT_EQ(result.tag, "v2026.12.8-gamepads");
+  EXPECT_EQ(monitor.take_action(result, "upgrade {tag}", false), "upgrade v2026.12.8-gamepads");
+  for (const auto *invalid : {R"({"tag_name":"-gamepads"})", R"({"tag_name":"v2026.12-gamepads"})", R"({"tag_name":"v2026.12.8-gamepads-gamepads"})", R"({"tag_name":"v2026.12.8-gamepads;extra"})"}) {
+    EXPECT_EQ(monitor.evaluate("2026.12.7", invalid).status, status_e::failed) << invalid;
+  }
+}
+
+/**
  * @brief Use the exact available version for custom commands and reject unsafe or repeated results.
  */
 TEST(UpdateCheck, PinsCommandToTheValidatedRelease) {

@@ -71,13 +71,13 @@ namespace updates {
      * @param url Fixed metadata endpoint.
      * @return Response body, or an empty string on transport or HTTP failure.
      */
-    std::string fetch(const char *url) {
+    std::string fetch(const std::string &url) {
       std::unique_ptr<CURL, decltype(&curl_easy_cleanup)> curl {curl_easy_init(), &curl_easy_cleanup};
       std::string body;
       if (!curl) {
         return {};
       }
-      curl_easy_setopt(curl.get(), CURLOPT_URL, url);
+      curl_easy_setopt(curl.get(), CURLOPT_URL, url.c_str());
       curl_easy_setopt(curl.get(), CURLOPT_USERAGENT, "Sunshine");
       curl_easy_setopt(curl.get(), CURLOPT_NOSIGNAL, 1L);
       curl_easy_setopt(curl.get(), CURLOPT_TIMEOUT, 4L);
@@ -103,7 +103,7 @@ namespace updates {
     void run_command(const std::string &command, const std::string &tag) {
       auto env = platf::command_environment();
       env["SUNSHINE_UPDATE_VERSION"] = tag;
-      env["SUNSHINE_UPDATE_URL"] = std::format("https://github.com/SunshineStream/Sunshine/releases/tag/{}", tag);
+      env["SUNSHINE_UPDATE_URL"] = std::format("{}{}", releases_page, tag);
       std::error_code ec;
       auto child = platf::run_command(command, {}, env, nullptr, ec, {.redact_command = true});
       if (ec) {
@@ -140,10 +140,10 @@ namespace updates {
     result_t check(std::stop_token stop) {
       const auto preview = config::sunshine.notify_pre_releases;
       const auto &source = config::sunshine.updates.source;
-      const auto stable = fetch("https://api.github.com/repos/SunshineStream/Sunshine/releases/latest");
+      const auto stable = fetch(std::format("{}/latest", releases_api));
       std::optional<std::string> releases;
       if (!stable.empty() && preview && !stop.stop_requested()) {
-        releases = fetch("https://api.github.com/repos/SunshineStream/Sunshine/releases?per_page=10");
+        releases = fetch(std::format("{}?per_page=10", releases_api));
       }
       std::optional<std::string> package;
       if (source != "github" && !stop.stop_requested()) {

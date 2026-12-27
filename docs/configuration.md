@@ -312,7 +312,8 @@ consent prompt for directory ACLs, so the Web UI shows setup steps for correctin
     <tr>
         <td rowspan="9">Choices</td>
         <td>github</td>
-        <td>Sunshine releases on GitHub</td>
+        <td>This fork's releases on GitHub (dave-atx/sunshine-macos-gamepads). The other presets list upstream
+            Sunshine, which doesn't have this fork's changes.</td>
     </tr>
     <tr>
         <td>winget</td>

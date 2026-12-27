@@ -132,7 +132,7 @@
   import { marked } from 'marked'
   import Navbar from './Navbar.vue'
   import ResourceCard from './ResourceCard.vue'
-  import SunshineVersion from './sunshine_version'
+  import SunshineVersion, { RELEASES_API } from './sunshine_version'
   import { parseBooleanSetting } from './configs/boolean.js'
   import {
     AlertCircle,
@@ -204,10 +204,12 @@
           console.error('Failed to fetch permission status:', e);
         }
         console.log("Version: ", this.version.version)
-        this.githubVersion = new SunshineVersion(await fetch("https://api.github.com/repos/SunshineStream/Sunshine/releases/latest").then((r) => r.json()), null);
+        this.githubVersion = new SunshineVersion(await fetch(`${RELEASES_API}/latest`).then((r) => r.json()), null);
         console.log("GitHub Version: ", this.githubVersion.version)
-        this.preReleaseVersion = new SunshineVersion((await fetch("https://api.github.com/repos/SunshineStream/Sunshine/releases").then((r) => r.json())).find(release => release.prerelease), null);
-        console.log("Pre-Release Version: ", this.preReleaseVersion.version)
+        // This fork may have no pre-releases.
+        const preRelease = (await fetch(RELEASES_API).then((r) => r.json())).find(release => release.prerelease);
+        this.preReleaseVersion = preRelease ? new SunshineVersion(preRelease, null) : null;
+        console.log("Pre-Release Version: ", this.preReleaseVersion?.version)
 
         if (this.gamepadsEnabled && (this.platform === 'windows' || this.platform === 'macos')) {
           try {

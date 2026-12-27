@@ -11,8 +11,15 @@ Rebased on upstream Sunshine `master` as of 2026-12-27 (`a8168c25`), plus the la
 found in this fork's virtual display code in the review of
 [SunshineStream/Sunshine#6392](https://github.com/SunshineStream/Sunshine/pull/6392).
 
+### Added
+
+- **Check for Updates in the tray**, from upstream, checks this fork's releases. Background checks are off unless you
+  set `update_check_interval`.
+
 ### Fixed
 
+- **The web UI's home page offers this fork's releases.** It compared your version with upstream's, whose app doesn't
+  have this fork's changes.
 - **A stream of a virtual display never switches to a physical one when the virtual display is released.** If closing
   the app released the display just as capture started or restarted, the client could be shown your real screen. The
   stream now ends instead.
