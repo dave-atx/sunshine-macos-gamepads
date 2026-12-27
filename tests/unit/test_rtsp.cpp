@@ -14,6 +14,7 @@
 #include <array>
 #include <chrono>
 #include <format>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -348,6 +349,8 @@ TEST(RtspAnnounceTest, ValidatesH263PlusDimensionsAfterApplyingResolutionCap) {
 
 namespace rtsp_stream {
   extern rtsp_server_t server;  ///< The RTSP server launch and resume reserve the launch slot on.
+  std::pair<bool, bool> test_reserve_around_expiry(std::function<void()> undo);
+  bool test_clear_keeps_launch_timer();
 }  // namespace rtsp_stream
 
 namespace {
@@ -442,6 +445,24 @@ TEST(RtspLaunchSlotTest, ExpiredSessionIsNoLongerPending) {
   EXPECT_FALSE(slot.is_pending(5)) << "its late handshake is refused";
   EXPECT_EQ(slot.take(5), nullptr) << "a later clear finds nothing to undo";
   EXPECT_TRUE(slot.reserve());
+}
+
+TEST(RtspLaunchSlotTest, ExpiredSessionHoldsTheSlotUntilItsCleanupRan) {
+  int undone {0};
+  const auto [before, after] {rtsp_stream::test_reserve_around_expiry([&undone]() {
+    ++undone;
+  })};
+  EXPECT_FALSE(before) << "the cleanup would undo the next attempt's display";
+  EXPECT_EQ(undone, 1);
+  EXPECT_TRUE(after);
+}
+
+TEST(RtspLaunchSlotTest, ExpiredSessionWithoutCleanupFreesTheSlot) {
+  EXPECT_TRUE(rtsp_stream::test_reserve_around_expiry({}).first);
+}
+
+TEST(RtspLaunchSlotTest, ClearingASessionKeepsTheTimer) {
+  EXPECT_TRUE(rtsp_stream::test_clear_keeps_launch_timer()) << "cancelling could hit the next session's timeout";
 }
 
 TEST(RtspLaunchSlotTest, MovedReservationReleasesOnce) {

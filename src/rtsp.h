@@ -160,9 +160,11 @@ namespace rtsp_stream {
     /**
      * @brief Take the pending session, if it's the given one.
      * @param launch_session_id The session's ID.
+     * @param keep_reserved Whether to leave the slot reserved when the session is taken, so no other attempt gets it
+     *                      before the caller has undone what this one changed. The caller then holds the reservation.
      * @return The session, or nullptr when another one or none is pending.
      */
-    std::shared_ptr<launch_session_t> take(uint32_t launch_session_id);
+    std::shared_ptr<launch_session_t> take(uint32_t launch_session_id, bool keep_reserved = false);
 
     /**
      * @brief Take whichever session is pending.
@@ -234,6 +236,7 @@ namespace rtsp_stream {
    * @brief Queue a launch session until the RTSP client connects.
    * @details The session expires if the client doesn't start its stream within the ping timeout. An expired session
    *          is dropped, its handshake is refused, and its `on_abandoned` runs if no stream started.
+   *          The launch slot stays reserved until that has finished.
    *
    * @param reservation The attempt's reservation.
    * @param launch_session Session state prepared by the GameStream launch handler.

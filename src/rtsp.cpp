@@ -16,6 +16,7 @@ extern "C" {
 #include <cctype>
 #include <chrono>
 #include <format>
+#include <functional>
 #include <set>
 #include <unordered_map>
 #include <utility>
@@ -592,17 +593,21 @@ namespace rtsp_stream {
     /**
      * @brief Drop a launch session whose client didn't start its stream in time.
      * @details Its handshake is refused from now on. If no stream started, what the launch or resume changed for it
-     *          is undone, off the RTSP thread.
+     *          is undone, off the RTSP thread. The slot stays reserved until then, so the cleanup can't undo what the
+     *          next launch or resume changed.
      * @param launch_session_id The session's ID.
      */
     void expire(uint32_t launch_session_id) {
-      const auto discarded {launch_slot.take(launch_session_id)};
+      const auto discarded {launch_slot.take(launch_session_id, true)};
       if (!discarded) {
         return;
       }
+      launch_reservation_t reservation {launch_slot};
       BOOST_LOG(info) << "Launch session "sv << launch_session_id << " expired before its stream started"sv;
       if (discarded->on_abandoned && session_count() == 0) {
-        task_pool.push(discarded->on_abandoned);
+        task_pool.push([reservation = std::move(reservation), undo = discarded->on_abandoned]() {
+          undo();
+        });
       }
     }
 
@@ -635,10 +640,10 @@ namespace rtsp_stream {
       if (launch_session) {
         if (launch_session->id != launch_session_id) {
           BOOST_LOG(error) << "Attempted to clear unexpected session: "sv << launch_session_id << " vs "sv << launch_session->id;
-        } else if (launch_slot.take(launch_session_id)) {
-          boost::asio::post(io_context, [this]() {
-            raised_timer.cancel();
-          });
+        } else {
+          // Leave the timer running: cancelling it here could cancel the next session's. It does nothing once this
+          // session is gone, and the next session's replaces it.
+          launch_slot.take(launch_session_id);
         }
       }
     }
@@ -748,6 +753,7 @@ namespace rtsp_stream {
 #ifdef SUNSHINE_TESTS
     friend void test_accept_error(const boost::system::error_code &, void (*)(asio::io_context &, tcp::endpoint));
     friend bool test_shutdown_during_retry();
+    friend bool test_clear_keeps_launch_timer();
 #endif
     std::unordered_map<std::string_view, cmd_func_t> _map_cmd_cb;
 
@@ -798,6 +804,48 @@ namespace rtsp_stream {
     listener.io_context.restart();
     return !listener.acceptor.is_open() && listener.io_context.run_one_for(1s) == 1 && !listener.next_socket;
   }
+
+  /**
+   * @brief Expire a launch session while the task pool is busy, then let its cleanup run.
+   * @param undo The session's cleanup.
+   * @return Whether the slot could be reserved before the cleanup ran, and after it.
+   */
+  std::pair<bool, bool> test_reserve_around_expiry(std::function<void()> undo) {
+    // Drop tasks that earlier tests left behind without running them, since what they refer to may be gone.
+    while (task_pool.pop()) {
+    }
+
+    rtsp_server_t listener;
+    auto session {std::make_shared<launch_session_t>()};
+    session->id = 1;
+    session->on_abandoned = std::move(undo);
+    listener.launch_slot.raise(std::move(session));
+    listener.expire(1);
+
+    const bool before {listener.launch_slot.reserve()};
+    while (auto task {task_pool.pop()}) {
+      (*task)->run();
+    }
+    return {before, listener.launch_slot.reserve()};
+  }
+
+  /**
+   * @brief Clear a launch session whose stream started, and check that this leaves the shared launch timer alone.
+   * @return True if the timer was still armed afterwards.
+   */
+  bool test_clear_keeps_launch_timer() {
+    rtsp_server_t listener;
+    auto session {std::make_shared<launch_session_t>()};
+    session->id = 1;
+    if (!listener.launch_slot.reserve()) {
+      return false;
+    }
+    listener.session_raise(launch_reservation_t {listener.launch_slot}, std::move(session));
+    listener.io_context.poll();
+    listener.session_clear(1);
+    listener.io_context.poll();
+    return !listener.launch_slot.is_pending(1) && listener.raised_timer.cancel() == 1;
+  }
 #endif
 
   /**
@@ -833,11 +881,12 @@ namespace rtsp_stream {
     return pending_ && pending_->id == launch_session_id;
   }
 
-  std::shared_ptr<launch_session_t> launch_slot_t::take(const uint32_t launch_session_id) {
+  std::shared_ptr<launch_session_t> launch_slot_t::take(const uint32_t launch_session_id, const bool keep_reserved) {
     std::lock_guard lock {mutex_};
     if (!pending_ || pending_->id != launch_session_id) {
       return nullptr;
     }
+    reserved_ = keep_reserved;
     return std::exchange(pending_, nullptr);
   }
 
